@@ -1,7 +1,7 @@
 // 1 · 千本鳥居 – a morning walk up a mountain through tunnels of vermilion torii, past a fox shrine, to a view over the city.
 import * as THREE from 'three';
 import { Path, PathField, heightMesh, Builder, boxB, cylB, clamp, smooth, fbm, lerp, roundNormals } from '../util.js';
-import { stdMat } from '../mats.js';
+import { glowMat, stdMat } from '../mats.js';
 import { Rig } from '../camera.js';
 import { toriiGeo, stoneLanternGeo, foxGeo, shrineGeo, shimenawaGeo, pagodaGeo, houseGeo, cedarGeos, broadleafGeos, instanced, crossQuads, parasolGeo, COL } from '../props.js';
 import { ridges, foliage, mistSheets, rockGeo, cloudTex } from '../scenery.js';
@@ -120,6 +120,9 @@ export default {
       const g = shrineGeo(R, { w: 5.5, d: 4.2, h: 2.8 });
       const m = new THREE.Mesh(g, stdMat({ detail: 0.3, detailScale: 2, side: THREE.DoubleSide })); m.castShadow = m.receiveShadow = true;
       m.position.copy(shrinePos); m.rotation.y = Math.atan2(shSide.x, shSide.z); root.add(m);
+      // warm light from two hanging lanterns under the eave lifts the shaded front
+      { const fl = new THREE.PointLight('#ffc890', 30, 14, 1.4); fl.position.set(0, 2.6, 4.6); m.add(fl);
+        for (const k of [-1, 1]) { const lt = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.5, 12), glowMat('#ffcf8a', 2.4)); lt.position.set(k * 1.6, 2.65, 2.45); m.add(lt); } }
       const rope = new THREE.Mesh(shimenawaGeo(5.2, 0.3, 0.09), stdMat({ side: THREE.DoubleSide })); rope.position.set(0, 0.65 + 2.75, 4.2 / 2 + 0.12); m.add(rope);
       // piles of small offered torii
       const small = []; const sGeo = toriiGeo({ h: 1, span: 0.7, r: 0.05, seg: 6 });
@@ -281,7 +284,7 @@ export default {
     const looks = [
       { t0: 3, t1: 24, at: [bp.x, bp.y + 4.2, bp.z], w: 0.45, ease: 7 },
       { t0: 30, t1: 44, at: [fox1.x, fox1.y, fox1.z], w: 0.35, ease: 5 },
-      { t0: 150, t1: 200, at: [shrinePos.x, shrinePos.y + 2.2, shrinePos.z], w: 0.85, ease: 9 },
+      { t0: 150, t1: 200, at: [shrinePos.x, shrinePos.y + 1.6, shrinePos.z], w: 0.85, ease: 9 },
       { t0: 262, t1: 305, at: () => pagodaAt.clone().addScaledVector(endRt, 8).add(new THREE.Vector3(0, -2, 0)), w: 0.85, ease: 12 },
     ];
     const rig = new Rig(path, keys, looks, { height: 1.62, ahead: 7, pitch: -0.01, wander: 1, fov: [[0, 50], [262, 50], [290, 57], [300, 57]] });
