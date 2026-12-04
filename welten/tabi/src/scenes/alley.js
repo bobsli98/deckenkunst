@@ -100,7 +100,7 @@ export default {
         if (R.chance(0.7)) { const wg = new THREE.PlaneGeometry(Math.min(1.6, w - 0.6), 1.0); winG.push(place(wg, [fx - k * 0.01, 4.1, zc + R.range(-0.3, 0.3)], -k * Math.PI / 2)); }
         if (R.chance(0.6)) { const az = zc + R.range(-w / 3, w / 3); sb.add(boxB(0.32, 0.6, 0.8), '#d8d8d0', [fx - k * 0.17, R.range(3.0, 4.8), az]); sb.add(boxB(0.02, 0.4, 0.4), '#555', [fx - k * 0.34, R.range(3.1, 3.2), az]); }
         // clutter at the foot of the shops
-        if (R.chance(0.18)) { const cc = R.pick(['#b89020', '#9a2a1c', '#2a4a7a']); for (let c = 0; c < R.int(1, 3); c++) sb.add(boxB(0.4, 0.3, 0.32), cc, [fx - k * 0.25, c * 0.3, zc + R.range(-w / 3, w / 3)]); }
+        if (R.chance(0.18)) { const cc = R.pick(['#6a5a3a', '#3e4a3c', '#4a4a52', '#7a6a2a']); for (let c = 0; c < R.int(1, 3); c++) sb.add(boxB(0.4, 0.3, 0.32), cc, [fx - k * 0.25, c * 0.3, zc + R.range(-w / 3, w / 3)]); }
         if (R.chance(0.35)) { const pz = zc + R.range(-w / 3, w / 3); sb.add(cylB(0.17, 0.13, 0.35, 10), '#6a4a3a', [fx - k * 0.25, 0, pz]); for (let q = 0; q < 4; q++) sb.add(new THREE.IcosahedronGeometry(R.range(0.14, 0.22), 2), R.pick(['#2e5a26', '#3a6a2a', '#28501e']), [fx - k * 0.25 + R.range(-0.12, 0.12), 0.45 + R.range(0, 0.3), pz + R.range(-0.12, 0.12)]); }
         if (R.chance(0.3)) sb.add(cylB(0.2, 0.2, 0.55, 10), '#5a7a8a', [fx - k * 0.3, 0, zc + R.range(-w / 3, w / 3)]);
         // a yakitori grill counter open to the alley
@@ -193,7 +193,7 @@ export default {
 
     // ---------- assemble ----------
     const upper = new THREE.Mesh(ub.build(), stdMat({ roughness: 0.85, detail: 0.5, detailScale: 1.4, glow: 1, windows: { cell: [1.2, 1.9], y0: 2.6, lit: 0.5, str: 0.9, warm: 0.85 } })); root.add(upper);
-    const stat = new THREE.Mesh(sb.build(), stdMat({ roughness: 0.85, detail: 0.35, detailScale: 2.2, glow: 1, side: THREE.DoubleSide })); stat.receiveShadow = true; root.add(stat);
+    const stat = new THREE.Mesh(sb.build(), stdMat({ roughness: 0.85, detail: 0.35, detailScale: 2.2, glow: 1, side: THREE.DoubleSide, planks: 0.17 })); stat.receiveShadow = true; root.add(stat);
     const lanTex = lanA.tex(), sigTex = signA.tex(), norTex = norA.tex(), shTex = shelfA.tex();
     root.add(new THREE.Mesh(mergeGeometries(lanG), new THREE.MeshBasicMaterial({ map: lanTex, color: new THREE.Color(2.4, 2.1, 1.9), toneMapped: false })));
     root.add(new THREE.Mesh(mergeGeometries(signG), new THREE.MeshBasicMaterial({ map: sigTex, color: new THREE.Color(1.5, 1.5, 1.5), toneMapped: false })));
@@ -202,7 +202,7 @@ export default {
     root.add(new THREE.Mesh(mergeGeometries([...shelfG, ...streetG]), new THREE.MeshBasicMaterial({ map: shTex, color: new THREE.Color(1.3, 1.1, 0.9), toneMapped: false })));
     const wt = windowsTex(R() * 1e4 | 0, { cols: 2, rows: 1, lit: 0.6 });
     root.add(new THREE.Mesh(mergeGeometries(winG), new THREE.MeshBasicMaterial({ map: wt, color: new THREE.Color(1.6, 1.4, 1.2), toneMapped: false })));
-    const pv = [0, 1, 2, 3, 4, 5].map((i) => personGeo(R, { pose: 'sit', coat: ['#2a2c33', '#4a3a2e', '#5a5a60', '#1e2a3a', '#e8e4dc', '#3a4a5a'][i], style: i === 4 ? 'jacket' : null }));
+    const pv = [0, 1, 2, 3, 4, 5].map((i) => personGeo(R, { pose: 'sit', coat: ['#2a2c33', '#4a3a2e', '#5a5a60', '#1e2a3a', '#b8b0a0', '#3a4a5a'][i], hair: ['#16120f', '#2a1e16', '#121010', '#3a2a1e', '#16120f', '#4a4440'][i], style: i === 4 ? 'jacket' : null }));
     const pm = stdMat({ roughness: 0.8, glow: 1 });
     pv.forEach((g, i) => { const l = people.filter((p) => p.v === i); if (l.length) root.add(instanced(g, pm, l, { shadow: false })); });
 

@@ -25,7 +25,7 @@ Tasten (optional): **→ / N** nächste Szene, **←** vorherige, **1–6** Szen
 **K** Grafikqualität (bei Ruckeln niedriger stellen), **T** Ortstitel ein/aus, **H** Hilfe.
 
 URL-Parameter: `?scene=3` startet bei Szene 3, `?dur=120` verkürzt jede Szene auf zwei Minuten (Kamerafahrt bleibt gleich, wird abgeschnitten),
-`?seed=42` erzeugt immer dieselben Details.
+`?seed=42` erzeugt immer dieselben Details. `?paint=1` legt zusätzlich einen Aquarell-/Pinsel-Filter über das Bild (Kuwahara, Tusche-Kanten, Papier; nur Qualität mittel/hoch).
 
 ## Bauen
 

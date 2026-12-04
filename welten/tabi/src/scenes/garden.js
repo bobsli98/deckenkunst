@@ -126,7 +126,7 @@ export default {
           const a = a0 + j * 2.3, off = j ? is.r * R.range(0.55, 0.75) : 0;
           rb.add(rg, new THREE.Color().setHSL(R.range(0.06, 0.12), R.range(0.04, 0.1), R.range(0.3, 0.46)), [is.x + Math.cos(a) * off, -0.05, is.z + Math.sin(a) * off], [R.range(-0.12, 0.12), R() * 6, R.range(-0.12, 0.12)]);
         }
-        const moss = rockGeo(R, { r: is.r + 0.45, flat: 0.16, detail: 3 });
+        const moss = rockGeo(R, { r: is.r + 0.45, flat: 0.16, detail: 3, cut: 0 });
         mb.add(moss, '#56762a', [is.x, -0.02, is.z], [0, R() * 6, 0], [1, 1, R.range(0.75, 0.95)], { jitter: 0.25 });
       }
       const rocks = new THREE.Mesh(rb.build(), stdMat({ detail: 0.8, detailScale: 2.5, roughness: 0.9 })); rocks.castShadow = rocks.receiveShadow = true; root.add(rocks);
@@ -246,13 +246,13 @@ export default {
     maples[1].push({ x: -24, y: 0, z: -3.5, ry: 1, s: 1.2 });
     const bushGs = [0, 1, 2].map(() => {
       const parts = [], n = R.int(2, 4);
-      for (let k = 0; k < n; k++) { const g = rockGeo(R, { r: R.range(0.55, 0.85), flat: 0.62, detail: 3 }); g.translate(R.range(-0.7, 0.7) * (k ? 1 : 0), 0.28, R.range(-0.5, 0.5) * (k ? 1 : 0)); parts.push(g); }
+      for (let k = 0; k < n; k++) { const g = rockGeo(R, { r: R.range(0.55, 0.85), flat: 0.62, detail: 3, cut: 0 }); g.translate(R.range(-0.7, 0.7) * (k ? 1 : 0), 0.28, R.range(-0.5, 0.5) * (k ? 1 : 0)); parts.push(g); }
       return mergeGeometries(parts);
     });
     for (let i = 0; i < 900 && bushes.length < 90; i++) {
       const x = R.range(-55, -10), z = R.range(-20, 30); if (!free(x, z, 2.4)) continue; if (pondD(x, z) > 7) continue;
       const red = R.chance(0.3);
-      const bs = R.range(0.55, 1.0); bushes.push({ x, y: groundH(x, z) - 0.05, z, ry: R() * 6, s: bs, sy: bs * R.range(0.8, 1.1), k: i % 3, color: red ? new THREE.Color().setHSL(R.range(0.0, 0.05), 0.6, R.range(0.26, 0.34)) : new THREE.Color().setHSL(R.range(0.22, 0.28), 0.42, R.range(0.2, 0.28)) });
+      const bs = R.range(0.55, 1.0); bushes.push({ x, y: groundH(x, z) - 0.05, z, ry: R() * 6, s: bs, sy: bs * R.range(0.8, 1.1), k: i % 3, color: red ? new THREE.Color().setHSL(R.range(0.96, 1.0), 0.5, R.range(0.2, 0.27)) : new THREE.Color().setHSL(R.range(0.22, 0.28), 0.42, R.range(0.2, 0.28)) });
     }
     const trunkMat = stdMat({ detail: 0.6, detailScale: 3 });
     mv.forEach((v, i) => { if (!maples[i].length) return; root.add(instanced(v.trunk, trunkMat, maples[i])); root.add(instanced(v.crown, mf[i].m, maples[i], { depth: mf[i].d })); });
@@ -295,7 +295,7 @@ export default {
       for (const y of [0.35, 0.65, 0.95]) b.add(new THREE.CylinderGeometry(0.025, 0.025, 4.5, 6).rotateX(Math.PI / 2), '#a89858', [-1.65, y, 0]);
       for (let z = -2.0; z <= 2.0; z += 0.27) b.add(cylB(0.02, 0.02, 1.05, 5), '#9a8a50', [-1.72, 0, z]);
       for (let k = 0; k < 5; k++) b.add(rockGeo(R, { r: R.range(0.15, 0.32), flat: 0.6 }), '#68645c', [R.range(-1.4, 1.2), -0.02, R.range(-1.6, 1.6)]);
-      b.add(rockGeo(R, { r: 2.0, flat: 0.06, detail: 2 }), '#4e6c26', [-0.2, -0.02, 0], [0, 0, 0], [1, 1, 1.15], { jitter: 0.25 });
+      b.add(rockGeo(R, { r: 2.0, flat: 0.06, detail: 2, cut: 0 }), '#4e6c26', [-0.2, -0.02, 0], [0, 0, 0], [1, 1, 1.15], { jitter: 0.25 });
       const base = new THREE.Mesh(b.build(), stdMat({ detail: 0.5, detailScale: 5 })); base.castShadow = true; g.add(base);
       {
         const [fc, fx] = canvas(128, 128);
@@ -420,7 +420,7 @@ export default {
       },
       env(t) {
         return {
-          sky: { top: '#5f8cc4', hor: '#f6cf9a', bot: '#c8b090', sunDir, sunCol: '#ffc88a', sunGlow: 2.4, halo: 1.1, cloud: 0.4, cloudCol: '#d0a890', cloudLit: '#fff0d8', haze: 0.6 },
+          sky: { top: '#5f8cc4', hor: '#f6cf9a', bot: '#c8b090', sunDir, sunCol: '#ffc88a', sunGlow: 2.4, halo: 1.1, cloud: 0.25, cloudCol: '#d0a890', cloudLit: '#fff0d8', cum: 1, cumH: 0.15, cumCol: '#b8a0a8', cumLit: '#fff2de', cumSeed: 2.1, haze: 0.6 },
           fog: { color: '#e4cca8', density: 0.009 },
           hemi: { sky: '#c4cce0', ground: '#8a6a4c', i: 2.2 },
           sun: { dir: sunDir, color: '#ffc27c', i: 3.9, range: 28 },

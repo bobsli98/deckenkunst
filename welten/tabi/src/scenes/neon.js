@@ -316,8 +316,8 @@ export default {
 
     // ---------- pedestrians (simulated; re-simulated from 0 when time jumps) ----------
     const styles = [
-      { coat: '#1e2028', style: 'coat' }, { coat: '#3a3a44', pants: '#222', style: 'jacket', bag: '#2a2a2a' }, { coat: '#6a5a4a', style: 'coat' }, { coat: '#6a1e24', style: 'skirt' },
-      { coat: '#d8d4cc', style: 'skirt', bag: '#5a3a2a' }, { coat: '#2a3a5a', style: 'jacket' },
+      { coat: '#1e2028', style: 'coat' }, { coat: '#3a3a44', pants: '#222', style: 'jacket', bag: '#2a2a2a' }, { coat: '#6a5a4a', style: 'coat', hair: '#2a1e18' }, { coat: '#6a1e24', style: 'skirt' },
+      { coat: '#a89a86', style: 'skirt', bag: '#5a3a2a', hair: '#3a2a20' }, { coat: '#2a3a5a', style: 'jacket' },
     ];
     const STRIDES = [-1, 0, 1];
     const bodyGeos = styles.map((st, i) => STRIDES.map((sd) => personGeo(rng(100 + i), { ...st, pose: sd, arm: 'umbrella' })));

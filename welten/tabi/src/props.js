@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Builder, boxB, cylB, rng, TAU, mergeGeometries } from './util.js';
 
 export const COL = {
-  shu: '#d8431c', shuDark: '#a02c12', black: '#1b1714', stone: '#8d8a82', stoneDark: '#6c6a64', moss: '#5f7236',
+  shu: '#ee6428', shuDark: '#a02c12', black: '#1b1714', stone: '#8d8a82', stoneDark: '#6c6a64', moss: '#5f7236',
   wood: '#6b4a30', woodDark: '#3b2a1e', woodLight: '#a98058', plaster: '#ece6d8', roof: '#3c4046', copper: '#5c8a78', straw: '#c9b07a', white: '#f2efe8',
 };
 
@@ -274,7 +274,7 @@ export function parasolGeo({ r = 1.6, h = 2.4, color = '#c8241a' } = {}) {
 // A stylised person, base at y=0, facing +z.
 //  style: 'coat' (long coat), 'jacket', 'skirt'; pose: 'stand', 'sit' (on a seat at y≈0.45) or a walk phase -1..1 (stride)
 //  bag: shoulder bag; arm: 'down' | 'umbrella' (right forearm raised forward to hold an umbrella)
-export function personGeo(R, { coat = '#2a2c33', pants = '#1c1d22', skin = '#d9b49a', hair = '#16120f', shoes = '#121214', h = 1.7, style = null, pose = 'stand', bag = null, arm = 'down', longHair = null } = {}) {
+export function personGeo(R, { coat = '#2a2c33', pants = '#1c1d22', skin = '#c99c82', hair = '#16120f', shoes = '#121214', h = 1.7, style = null, pose = 'stand', bag = null, arm = 'down', longHair = null } = {}) {
   const b = new Builder(), s = h / 1.7, sit = pose === 'sit', stride = typeof pose === 'number' ? pose : 0;
   style = style || (R() < 0.3 ? 'skirt' : R() < 0.5 ? 'jacket' : 'coat');
   longHair = longHair ?? (style === 'skirt' ? R() < 0.7 : R() < 0.1);
@@ -310,18 +310,27 @@ export function personGeo(R, { coat = '#2a2c33', pants = '#1c1d22', skin = '#d9b
     const arm2 = new Builder(), L1 = 0.3 * s, L2 = 0.28 * s;
     arm2.add(cylB(0.05 * s, 0.06 * s, L1, 6), coat, [0, -L1, 0]);
     const raise = arm === 'umbrella' && side === 1;
-    const fore = new Builder(); fore.add(cylB(0.04 * s, 0.05 * s, L2, 6), coat, [0, -L2, 0]); fore.add(new THREE.SphereGeometry(0.045 * s, 6, 5), skin, [0, -L2 - 0.03 * s, 0]);
+    const fore = new Builder(); fore.add(cylB(0.04 * s, 0.05 * s, L2, 6), coat, [0, -L2, 0]); fore.add(new THREE.SphereGeometry(0.038 * s, 7, 6), skin, [0, -L2 - 0.03 * s, 0], [0, 0, 0], [0.8, 1.2, 1]);
     const fg = fore.build(); fg.rotateX(raise ? -1.45 : sit ? -1.2 : -0.15); fg.translate(0, -L1, 0);
     arm2.add(fg, '#fff', [0, 0, 0], [0, 0, 0], [1, 1, 1], { keepColor: true });
     const ag = arm2.build(); ag.rotateZ(side * 0.09); ag.rotateX(raise ? -0.35 : stride * side * -0.35 + (sit ? -0.3 : 0)); ag.translate(side * 0.2 * s, top - 0.06 * s, 0);
     b.add(ag, '#fff', [0, 0, 0], [0, 0, 0], [1, 1, 1], { keepColor: true });
   }
-  // neck, head, hair
-  b.add(cylB(0.045 * s, 0.05 * s, 0.1 * s, 6), skin, [0, top - 0.03 * s, 0]);
-  const hy = top + 0.17 * s;
-  b.add(new THREE.SphereGeometry(0.1 * s, 12, 9), skin, [0, hy, 0.01 * s], [0, 0, 0], [0.88, 1.12, 1]);
-  b.add(new THREE.SphereGeometry(0.108 * s, 12, 9, 0, TAU, 0, Math.PI * 0.5), hair, [0, hy + 0.01 * s, -0.012 * s], [-0.25, 0, 0], [0.95, 1.12, 1.05]);
-  if (longHair) b.add(cylB(0.09 * s, 0.11 * s, 0.26 * s, 9), hair, [0, hy - 0.24 * s, -0.04 * s], [0, 0, 0], [1, 1, 0.6]);
+  // neck, collar, head and hair (hair has volume: the back of the head is what we mostly see)
+  b.add(cylB(0.042 * s, 0.048 * s, 0.1 * s, 8), skin, [0, top - 0.03 * s, 0]);
+  if (style !== 'skirt') { const col = new THREE.TorusGeometry(0.07 * s, 0.028 * s, 6, 14); col.rotateX(Math.PI / 2); col.scale(1, 1, 0.8); b.add(col, new THREE.Color(coat).multiplyScalar(0.75), [0, top - 0.005 * s, 0]); }
+  const hy = top + 0.16 * s;
+  b.add(new THREE.SphereGeometry(0.095 * s, 14, 11), skin, [0, hy, 0.012 * s], [0, 0, 0], [0.86, 1.1, 0.98]);
+  const kind = longHair ? 'long' : R() < 0.25 ? 'bob' : R() < 0.15 ? 'cap' : 'short';
+  if (kind === 'cap') {
+    b.add(new THREE.SphereGeometry(0.106 * s, 14, 8, 0, TAU, 0, Math.PI * 0.52), R.pick(['#2a2a2e', '#5a4a3a', '#3a4a5a', '#7a2a2a']), [0, hy + 0.02 * s, 0], [-0.12, 0, 0], [0.95, 1.0, 1.02]);
+  } else {
+    // skull cover: sphere cap tilted back so it reaches low at the nape, with a fringe at the front
+    b.add(new THREE.SphereGeometry(0.104 * s, 14, 11, 0, TAU, 0, Math.PI * 0.62), hair, [0, hy + 0.012 * s, -0.008 * s], [-0.55, 0, 0], [0.93, 1.08, 1.04]);
+    b.add(new THREE.SphereGeometry(0.1 * s, 12, 8, 0, TAU, 0, Math.PI * 0.5), hair, [0, hy + 0.035 * s, 0.01 * s], [0.2, 0, 0], [0.92, 0.9, 1.02]);
+    if (kind === 'bob') b.add(cylB(0.1 * s, 0.11 * s, 0.13 * s, 12), hair, [0, hy - 0.11 * s, -0.012 * s], [0, 0, 0], [1, 1, 0.92]);
+    if (kind === 'long') { b.add(cylB(0.095 * s, 0.115 * s, 0.3 * s, 12), hair, [0, hy - 0.27 * s, -0.035 * s], [0.08, 0, 0], [1, 1, 0.62]); }
+  }
   if (bag) { const bg = boxB(0.08 * s, 0.24 * s, 0.3 * s); b.add(bg, bag, [-0.24 * s, (sit ? 0.45 : hipY) - 0.05 * s, 0.02]); }
   return b.build();
 }

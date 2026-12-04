@@ -31,9 +31,9 @@ float fb3(vec3 p){ return vn3(p)*0.55 + vn3(p*2.03)*0.28 + vn3(p*4.1)*0.17; }
  *  refl: planar reflection strength (0 = none), reflRough, wet: puddle mask strength
  */
 export function stdMat(opts = {}) {
-  const { wind = 0, windH = 4, windF = 1, detail = 0, detailScale = 1, glow = 0, refl = 0, reflRough = 0.02, wet = 0, rainRipple = 0, waterAlpha = 0, reflBase = 0.35, windows = null, ...p } = opts;
+  const { wind = 0, windH = 4, windF = 1, detail = 0, detailScale = 1, glow = 0, refl = 0, reflRough = 0.02, wet = 0, rainRipple = 0, waterAlpha = 0, reflBase = 0.35, windows = null, planks = 0, selfLit = 0, ...p } = opts;
   const m = new THREE.MeshStandardMaterial({ vertexColors: p.vertexColors !== undefined ? p.vertexColors : true, roughness: 0.85, metalness: 0, ...p });
-  const key = `w${wind > 0 ? 1 : 0}d${detail > 0 ? 1 : 0}g${glow > 0 ? 1 : 0}r${refl > 0 ? 1 : 0}win${windows ? 1 : 0}`;
+  const key = `w${wind > 0 ? 1 : 0}d${detail > 0 ? 1 : 0}g${glow > 0 ? 1 : 0}r${refl > 0 ? 1 : 0}win${windows ? 1 : 0}pl${planks}sl${selfLit}`;
   const W = windows ? { cell: [1.25, 3.1], y0: 4.2, lit: 0.45, str: 1.2, warm: 0.6, ...windows } : null;
   m.userData.patch = { wind, windH, windF, detail, detailScale, glow, refl, reflRough, wet, rainRipple };
   m.onBeforeCompile = (sh) => {
@@ -72,12 +72,23 @@ export function stdMat(opts = {}) {
         ${NOISE}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         ${detail > 0 ? `{ float n = fb3(vWPos * uDetailScale); float n2 = vn3(vWPos * uDetailScale * 7.0);
-           diffuseColor.rgb *= 1.0 + (n - 0.5) * uDetail * 1.6 + (n2 - 0.5) * uDetail * 0.5; }` : ''}`)
+           diffuseColor.rgb *= 1.0 + (n - 0.5) * uDetail * 1.6 + (n2 - 0.5) * uDetail * 0.5; }` : ''}
+        ${planks > 0 ? `{ // vertical boards on walls: joints, per-board tone, long grain
+           vec3 fn = normalize(cross(dFdx(vWPos), dFdy(vWPos)));
+           if (abs(fn.y) < 0.5) {
+             bool az = abs(fn.x) > abs(fn.z); float u = (az ? vWPos.z : vWPos.x) / ${planks.toFixed(3)};
+             float id = floor(u), f = fract(u);
+             float seam = smoothstep(0.0, 0.06, f) * smoothstep(1.0, 0.94, f);
+             float hid = h31(vec3(id, az ? 1.0 : 2.0, floor(vWPos.y / 2.7)));
+             float gr = vn3(vec3(id * 3.1 + f * 5.0, vWPos.y * 0.5, 1.0)) * 0.6 + vn3(vec3(id * 7.0 + f * 14.0, vWPos.y * 2.0, 2.0)) * 0.4;
+             diffuseColor.rgb *= mix(0.55, 1.0, seam) * (0.8 + 0.32 * hid) * (0.86 + 0.28 * gr);
+           } }` : ''}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         float wetMask = 0.0;
         ${wet > 0 ? `{ float pn = fb3(vec3(vWPos.xz * 0.35, 0.0)); wetMask = smoothstep(0.5 - uWet * 0.25, 0.56 - uWet * 0.2, pn);
            roughnessFactor = mix(roughnessFactor, 0.06, wetMask); diffuseColor.rgb *= mix(1.0, 0.55, wetMask); }` : ''}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        ${selfLit > 0 ? `totalEmissiveRadiance += diffuseColor.rgb * diffuseColor.rgb * ${selfLit.toFixed(3)};` : ''}
         ${W ? `{ // procedural facade: floor slabs and a grid of windows, some lit, varying per ~8 m stretch
           vec3 wn = inverseTransformDirection(normal, viewMatrix);
           if (abs(wn.y) < 0.4 && vWPos.y > uWinY0) {

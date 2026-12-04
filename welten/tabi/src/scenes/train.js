@@ -1,12 +1,12 @@
 // 4 · 電車 – a ride in a local train at sunset: towns, rice fields and level crossings, a stop at a small station,
 // then the coast with the sea, tetrapods and Mount Fuji against the evening sky, until the lights come on.
 import * as THREE from 'three';
-import { Path, Builder, boxB, cylB, clamp, smooth, lerp, rng, TAU, roundNormals } from '../util.js';
+import { Path, Builder, boxB, cylB, clamp, smooth, lerp, rng, TAU, roundNormals, planarUV } from '../util.js';
 import { stdMat, glowMat } from '../mats.js';
 import { Rig } from '../camera.js';
 import { houseGeo, instanced, toriiGeo, broadleafGeos, personGeo, COL, roofInto } from '../props.js';
 import { ridges, foliage } from '../scenery.js';
-import { posterTex, ledTex, stationSignTex, windowsTex, clumpTex, glowTex, signTex, GOTHIC } from '../textures.js';
+import { posterTex, ledTex, stationSignTex, windowsTex, clumpTex, glowTex, signTex, moquetteTex, vinylTex, GOTHIC } from '../textures.js';
 import { glowSprites } from '../fx.js';
 
 const FLOOR = 1.15; // car floor above rail top
@@ -40,10 +40,12 @@ export default {
     const doors = [-7.5, -2.5, 2.5, 7.5], DW = 1.3, HL = 10, HW = 1.45;
     const doorPanels = [];
     {
-      const b = new Builder(), wallC = '#ece6d6', steel = '#c9ccd0', seatC = '#3a7a8a', floorC = '#8a8478';
-      b.add(boxB(HL * 2, 0.08, HW * 2), floorC, [0, -0.08, 0]);
+      const b = new Builder(), wallC = '#d8d2c0', steel = '#c9ccd0', seatC = '#3a7a8a', floorC = '#8a8478';
+      const seatB = new Builder(), floorB = new Builder();
+      floorB.add(boxB(HL * 2, 0.08, HW * 2), '#ffffff', [0, -0.08, 0]);
+      for (const d of doors) for (const k of [-1, 1]) floorB.add(boxB(DW, 0.005, 0.3), '#e8c040', [d, 0.001, k * (HW - 0.25)]);
       b.add(boxB(HL * 2, 0.1, HW * 2 + 0.2), wallC, [0, 2.35, 0]); // ceiling
-      b.add(boxB(HL * 2, 0.06, 1.3), '#e8e6e0', [0, 2.29, 0]);
+      b.add(boxB(HL * 2, 0.06, 1.3), '#dedad0', [0, 2.29, 0]);
       // side walls with window openings: lower band, upper band, posts between windows
       for (const k of [-1, 1]) {
         const z = k * HW;
@@ -58,9 +60,10 @@ export default {
         // long bench seats between the doors
         for (let i = 0; i < edges.length; i += 2) {
           const a = edges[i] + 0.12, c = edges[i + 1] - 0.12, m = (a + c) / 2, w = c - a;
-          b.add(boxB(w, 0.12, 0.52), seatC, [m, 0.36, z - k * 0.3]);
+          seatB.add(boxB(w, 0.12, 0.52), '#ffffff', [m, 0.36, z - k * 0.3]);
           b.add(boxB(w, 0.36, 0.42), '#4a4a4c', [m, 0, z - k * 0.25]);
-          b.add(boxB(w, 0.48, 0.1), seatC, [m, 0.5, z - k * 0.1], [k * 0.12, 0, 0]);
+          seatB.add(boxB(w, 0.48, 0.1), '#ffffff', [m, 0.5, z - k * 0.1], [k * 0.12, 0, 0]);
+          for (let x = a + 0.45; x < c - 0.2; x += 0.45) seatB.add(boxB(0.012, 0.13, 0.5), '#9ab0b4', [x, 0.36, z - k * 0.3]);
           b.add(boxB(0.06, 0.8, 0.6), steel, [a, 0.3, z - k * 0.3]); b.add(boxB(0.06, 0.8, 0.6), steel, [c, 0.3, z - k * 0.3]);
           // luggage rack
           b.add(boxB(w, 0.03, 0.32), steel, [m, 1.95, z - k * 0.22]);
@@ -74,6 +77,9 @@ export default {
       for (const d of doors) for (const k of [-1, 1]) b.add(cylB(0.02, 0.02, 2.3, 8), steel, [d + 0.5 * Math.sign(d || 1), 0, k * 0.85]);
       const interior = new THREE.Mesh(b.build(), stdMat({ roughness: 0.6, side: THREE.DoubleSide, detail: 0.12, detailScale: 3 }));
       interior.castShadow = interior.receiveShadow = true; car.add(interior);
+      const seats = new THREE.Mesh(planarUV(seatB.build(), 1 / 0.45), stdMat({ map: moquetteTex(seedBase % 1000), roughness: 0.95, detail: 0.15, detailScale: 3 }));
+      seats.castShadow = seats.receiveShadow = true; car.add(seats);
+      const floor = new THREE.Mesh(planarUV(floorB.build(), 1 / 1.2), stdMat({ map: vinylTex(seedBase % 1000 + 1), roughness: 0.5 })); floor.receiveShadow = true; car.add(floor);
       // ceiling light strips
       const lb = new Builder();
       for (const z of [-0.45, 0.45]) for (let x = -9; x < 9; x += 1.9) lb.add(boxB(1.6, 0.04, 0.12), '#ffffff', [x + 0.95, 2.25, z]);
@@ -113,7 +119,7 @@ export default {
       const glass = new THREE.MeshBasicMaterial({ color: '#8fa8b0', transparent: true, opacity: 0.06, depthWrite: false, side: THREE.DoubleSide });
       for (const k of [-1, 1]) { const g = new THREE.Mesh(new THREE.PlaneGeometry(HL * 2, 1.0), glass); g.position.set(0, 1.38, k * HW); g.userData.noRefl = true; car.add(g); }
       // interior lights
-      for (const x of [-6, 0, 6]) { const l = new THREE.PointLight('#eef3ff', 9, 11, 1.3); l.position.set(x, 2.1, 0); car.add(l); }
+      car.userData.pls = []; for (const x of [-6, 0, 6]) { const l = new THREE.PointLight('#eef3ff', 9, 11, 1.3); l.position.set(x, 2.1, 0); car.add(l); car.userData.pls.push(l); }
       // other passengers
       const pl = [];
       const pcols = ['#2a2c33', '#3a3530', '#5a4a3a', '#1e2430', '#6a2a2a', '#283a2e'];
@@ -127,7 +133,7 @@ export default {
     // ---------- exterior: streamed chunks ----------
     const world = new THREE.Group(); root.add(world);
     const M = {
-      ground: stdMat({ detail: 0.5, detailScale: 0.3 }), house: stdMat({ detail: 0.25, detailScale: 1, side: THREE.DoubleSide }),
+      ground: stdMat({ detail: 0.5, detailScale: 0.3 }), house: stdMat({ detail: 0.35, detailScale: 1.5, side: THREE.DoubleSide, windows: { cell: [2.2, 2.9], y0: 0.45, lit: 0.12, str: 1.6, warm: 0.95 } }), bark: stdMat({ detail: 0.4, detailScale: 3 }),
       track: stdMat({ roughness: 0.9, detail: 0.5, detailScale: 2 }), steel: stdMat({ roughness: 0.4, metalness: 0.5 }),
       wire: stdMat({ vertexColors: false, color: '#111', roughness: 0.8 }), win: new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffc477'), toneMapped: false }),
       paddy: stdMat({ roughness: 0.55, detail: 0.6, detailScale: 0.8 }), sand: stdMat({ detail: 0.5, detailScale: 1.2 }), lamp: glowMat('#ff2a1a', 6),
@@ -270,7 +276,7 @@ export default {
       if (!gb.empty) { const m = new THREE.Mesh(gb.build(), M.paddy); m.receiveShadow = true; g.add(m); }
       houses.forEach((l, i) => { if (l.length) g.add(instanced(hv[i], M.house, l, { shadow: false, receive: true })); });
       if (wins.length) g.add(instanced(winGeo, M.win, wins, { shadow: false, receive: false }));
-      if (trees.length) { g.add(instanced(tv.trunk, M.house, trees, { shadow: false })); g.add(instanced(tv.crown, tf.m, trees, { shadow: false })); }
+      if (trees.length) { g.add(instanced(tv.trunk, M.bark, trees, { shadow: false })); g.add(instanced(tv.crown, tf.m, trees, { shadow: false })); }
       g.traverse((o) => { if (o.isMesh) o.frustumCulled = true; });
       return g;
     }
@@ -354,12 +360,14 @@ export default {
         const el = lerp(0.12, -0.035, k), az = 0.24;
         sunDir.set(Math.sin(az), el, Math.cos(az)).normalize();
         M.win.color.setRGB(1, 0.62, 0.3).multiplyScalar(lerp(0.15, 3.2, smooth(170, 260, t)));
+        { const sh = M.house.userData.shader; if (sh) { sh.uniforms.uWinLit.value = lerp(0.08, 0.6, smooth(150, 260, t)); sh.uniforms.uWinStr.value = lerp(0.4, 2.2, smooth(150, 270, t)); } }
+        for (const l of car.userData.pls) l.intensity = lerp(3.5, 9, smooth(150, 260, t));
         beacon.material.color.setRGB(4, 3.2, 2).multiplyScalar(smooth(220, 270, t) * (Math.sin(t * 3) > 0.6 ? 1 : 0.05));
         return {
           sky: { top: C('#4a6aa4', '#22306a', night).getStyle(), hor: C('#ffa868', '#e07a5a', night).getStyle(), bot: C('#7a6a70', '#2a2a40', night).getStyle(), sunDir, sunCol: C('#ffb070', '#ff6030', k).getStyle(), sunGlow: lerp(3.2, 1.0, night), halo: 1.4, sunSize: 0.9993,
-            cloud: 0.45, cloudCol: C('#7a5a78', '#2a2440', night).getStyle(), cloudLit: C('#ffc898', '#e06a5a', night).getStyle(), haze: 0.7, stars: night * 0.4, skyMul: lerp(2.4, 1.8, night) },
+            cum: 1, cumH: 0.14, cumCol: C('#9a7a96', '#3e2e56', night).getStyle(), cumLit: C('#ffd2a6', '#f0907a', night).getStyle(), cumSeed: 3.3, cloud: 0.45, cloudCol: C('#7a5a78', '#2a2440', night).getStyle(), cloudLit: C('#ffc898', '#e06a5a', night).getStyle(), haze: 0.7, stars: night * 0.4, skyMul: lerp(2.4, 1.8, night) },
           fog: { color: C('#f0b088', '#7a5a70', night).getStyle(), density: 0.0016 },
-          hemi: { sky: C('#d0c0d8', '#5a5a90', night).getStyle(), ground: '#7a6050', i: lerp(2.0, 1.1, night) },
+          hemi: { sky: C('#d0c0d8', '#5a5a90', night).getStyle(), ground: '#7a6050', i: lerp(1.7, 1.1, night) },
           sun: { dir: sunDir, color: C('#ffb27a', '#ff6a3a', k).getStyle(), i: lerp(3.4, 0, smooth(230, 285, t)), range: 16 },
           exposure: lerp(1.1, 1.35, night), bloom: 0.38, thresh: 1.2, rays: 0.4 * (1 - night), sat: 1.12, contrast: 1.04, tint: [1.03, 0.99, 0.97], lift: [0.012, 0.008, 0.016], vign: 0.42,
           refl: zoneAt(X(t) + 100) === 'coast' || zoneAt(X(t) - 50) === 'coast' ? { y: -1.35 } : null,

@@ -188,7 +188,7 @@ export default {
       update(t, dt, cam) { rig.apply(cam, t); return { speed: rig.speed }; },
       env(t) {
         return {
-          sky: { top: '#7eaad6', hor: '#e2ead2', sunDir, sunCol: '#fff2d6', sunGlow: 1.6, halo: 0.8, cloud: 0.3, cloudCol: '#c8d2c8', cloudLit: '#ffffff', haze: 0.5 },
+          sky: { top: '#7eaad6', hor: '#e2ead2', sunDir, sunCol: '#fff2d6', sunGlow: 1.6, halo: 0.8, cloud: 0.2, cloudCol: '#c8d2c8', cloudLit: '#ffffff', cum: 0.9, cumH: 0.22, cumCol: '#b4c2cc', cumLit: '#ffffff', cumSeed: 5.0, haze: 0.5 },
           fog: { color: '#c2cfa6', density: 0.021 },
           hemi: { sky: '#d6e6b8', ground: '#6a5a38', i: 2.0 },
           sun: { dir: sunDir, color: '#fff0d0', i: 3.6, range: 26 },

@@ -61,13 +61,17 @@ export function mistSheets(list, tex, color = '#ffffff') {
 }
 
 // lumpy rock geometry
-export function rockGeo(R, { r = 1, flat = 0.7, detail = 1 } = {}) {
+export function rockGeo(R, { r = 1, flat = 0.7, detail = 1, cut = 5 } = {}) {
   const g = new THREE.IcosahedronGeometry(r, detail);
   const p = g.attributes.position, v = new THREE.Vector3(), o = R() * 100;
+  const cuts = []; for (let i = 0; i < cut; i++) { const a = R() * Math.PI * 2, e = (R() - 0.3) * 1.2; cuts.push({ n: new THREE.Vector3(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)).normalize(), d: 0.55 + R() * 0.3 }); }
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i);
     const n = fbm(v.x * 0.9 + o, v.z * 0.9 + v.y * 0.7, 3);
-    v.multiplyScalar(0.75 + n * 0.55); v.y *= flat; if (v.y < -r * 0.15) v.y = -r * 0.15 + (v.y + r * 0.15) * 0.2;
+    v.multiplyScalar(0.75 + n * 0.55);
+    // cleave with a few planes: broken faces and edges instead of an egg
+    for (const c of cuts) { const k = v.dot(c.n) - c.d * r; if (k > 0) v.addScaledVector(c.n, -k * 0.92); }
+    v.y *= flat; if (v.y < -r * 0.15) v.y = -r * 0.15 + (v.y + r * 0.15) * 0.2;
     p.setXYZ(i, v.x, v.y, v.z);
   }
   g.computeVertexNormals();

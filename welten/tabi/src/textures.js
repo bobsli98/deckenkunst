@@ -249,14 +249,18 @@ export function windowsTex(seed, { cols = 6, rows = 8, lit = 0.55, warm = true }
 }
 // colourful poster / advert
 export function posterTex(seed, title, { w = 256, h = 192, font = GOTHIC } = {}) {
+  // a print ad: light paper, a soft picture block (sky, sea, mountains or food colours), a bold title and lines of small text
   const R = rng(seed), [c, x] = canvas(w, h);
-  const hue = R() * 360;
-  const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, `hsl(${hue},45%,66%)`); g.addColorStop(1, `hsl(${(hue + 50) % 360},50%,48%)`);
-  x.fillStyle = g; x.fillRect(0, 0, w, h);
-  for (let i = 0; i < 4; i++) { x.fillStyle = `hsla(${(hue + 180) % 360},80%,${R.range(60, 90)}%,0.7)`; x.beginPath(); x.arc(R() * w, R() * h, R.range(15, 60), 0, 7); x.fill(); }
-  x.fillStyle = '#fff'; x.strokeStyle = 'rgba(0,0,0,0.5)'; x.lineWidth = 4;
-  htext(x, title, w / 2, h * 0.32, w * 0.86, h * 0.26, font, '900');
-  x.fillStyle = 'rgba(255,255,255,0.85)'; for (let i = 0; i < 3; i++) x.fillRect(w * 0.12, h * (0.6 + i * 0.1), w * R.range(0.4, 0.76), h * 0.04);
+  const pal = R.pick([['#f4efe4', '#7aa6c8', '#e8c8a0'], ['#f6f2ea', '#e89a7a', '#f4d8b0'], ['#eef0ea', '#8ab88a', '#d8e4c0'], ['#f8f4ec', '#c8a0c0', '#f0dce4'], ['#f2eee6', '#5a7a9a', '#c8d8e4']]);
+  x.fillStyle = pal[0]; x.fillRect(0, 0, w, h);
+  const left = R() < 0.5, iw = w * 0.48;
+  const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, pal[2]); g.addColorStop(1, pal[1]);
+  x.fillStyle = g; x.fillRect(left ? 0 : w - iw, 0, iw, h);
+  x.fillStyle = 'rgba(255,255,255,0.35)'; for (let i = 0; i < 3; i++) { x.beginPath(); x.ellipse((left ? 0 : w - iw) + R() * iw, h * R.range(0.5, 0.9), R.range(20, 50), R.range(8, 20), 0, 0, 7); x.fill(); }
+  const tx = left ? iw + (w - iw) / 2 : (w - iw) / 2;
+  x.fillStyle = R() < 0.5 ? '#b0201a' : '#1a2a4a';
+  htext(x, title, tx, h * 0.3, (w - iw) * 0.88, h * 0.2, font, '900');
+  x.fillStyle = 'rgba(40,40,50,0.55)'; for (let i = 0; i < 4; i++) x.fillRect(tx - (w - iw) * 0.38, h * (0.55 + i * 0.09), (w - iw) * R.range(0.5, 0.76), h * 0.03);
   return toTex(c);
 }
 // soft round glow sprite
@@ -334,6 +338,27 @@ export function brushTex(seed = 12) {
   }
   for (let i = 0; i < 60; i++) { const px = R() * 256; x.strokeStyle = 'rgba(70,55,35,0.9)'; x.lineWidth = 1; x.beginPath(); x.moveTo(px, 30); x.lineTo(px + R.range(-14, 14), R.range(0, 14)); x.stroke(); }
   for (const y of [44, 96]) { x.fillStyle = '#2b1e12'; x.fillRect(0, y, 256, 6); x.fillStyle = 'rgba(200,170,110,0.45)'; x.fillRect(0, y, 256, 2); }
+  return toTex(c, { repeat: true });
+}
+
+// train seat moquette: woven teal with a small repeating motif
+export function moquetteTex(seed = 21, base = '#2c7686') {
+  const R = rng(seed), [c, x] = canvas(256, 256);
+  x.fillStyle = base; x.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 9000; i++) { const px = R() * 256, py = R() * 256, k = R.range(-1, 1); x.fillStyle = k > 0 ? `rgba(255,255,255,${k * 0.08})` : `rgba(0,0,0,${-k * 0.14})`; x.fillRect(px, py, R.range(1, 3), 1); }
+  for (let gy = 0; gy < 8; gy++) for (let gx = 0; gx < 8; gx++) {
+    const cx = gx * 32 + (gy % 2) * 16 + 16, cy = gy * 32 + 16;
+    x.fillStyle = 'rgba(10,40,50,0.45)'; x.beginPath(); x.moveTo(cx, cy - 6); x.lineTo(cx + 6, cy); x.lineTo(cx, cy + 6); x.lineTo(cx - 6, cy); x.fill();
+    x.fillStyle = 'rgba(200,230,230,0.25)'; x.fillRect(cx - 1, cy - 1, 2, 2);
+  }
+  return toTex(c, { repeat: true });
+}
+// speckled vinyl floor
+export function vinylTex(seed = 22, base = [150, 144, 132]) {
+  const R = rng(seed), [c, x] = canvas(256, 256);
+  x.fillStyle = `rgb(${base})`; x.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 5000; i++) { const k = R.range(0.6, 1.3); x.fillStyle = `rgba(${(base[0] * k) | 0},${(base[1] * k) | 0},${(base[2] * k) | 0},0.7)`; x.fillRect(R() * 256, R() * 256, R.range(1, 2.5), R.range(1, 2.5)); }
+  for (let i = 0; i < 40; i++) { const g = x.createRadialGradient(0, 0, 0, 0, 0, 1); x.save(); x.translate(R() * 256, R() * 256); x.scale(R.range(20, 60), R.range(10, 30)); x.fillStyle = `rgba(80,70,60,${R.range(0.02, 0.06)})`; x.beginPath(); x.arc(0, 0, 1, 0, 7); x.fill(); x.restore(); }
   return toTex(c, { repeat: true });
 }
 

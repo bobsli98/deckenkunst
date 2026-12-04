@@ -71,9 +71,9 @@ export default {
 
     // ---------------- torii tunnels ----------------
     const tGeo = toriiGeo({ h: 2.75, span: 1.95, r: 0.12 });
-    const tMat = stdMat({ roughness: 0.6, detail: 0.35, detailScale: 2.2, side: THREE.DoubleSide }); tMat.emissive = new THREE.Color('#ff4a1a').multiplyScalar(0.07);
+    const tMat = stdMat({ roughness: 0.6, detail: 0.35, detailScale: 2.2, side: THREE.DoubleSide, selfLit: 0.2 });
     const tl = [];
-    const shu = [new THREE.Color('#ff6a2e'), new THREE.Color('#f5592a'), new THREE.Color('#ff7a40'), new THREE.Color('#ee5524')];
+    const shu = [new THREE.Color('#ffffff'), new THREE.Color('#fff2e6'), new THREE.Color('#ffe6d6'), new THREE.Color('#f2e4dc')];
     for (const [a, b] of [tun1, tun2]) {
       let s = a, nextGap = a + R.range(18, 34);
       while (s < b) {
@@ -87,7 +87,7 @@ export default {
     root.add(instanced(tGeo, tMat, tl));
     // big entrance torii
     const bigS = 13, bp = path.at(bigS), bt = path.tangent(bigS);
-    const big = new THREE.Mesh(toriiGeo({ h: 7.2, span: 5.6, r: 0.36, seg: 16 }), stdMat({ roughness: 0.55, detail: 0.3, detailScale: 1.2 }));
+    const big = new THREE.Mesh(toriiGeo({ h: 7.2, span: 5.6, r: 0.36, seg: 16 }), stdMat({ roughness: 0.55, detail: 0.3, detailScale: 1.2, selfLit: 0.4 }));
     big.position.set(bp.x, bp.y - 0.1, bp.z); big.rotation.y = Math.atan2(bt.x, bt.z); big.castShadow = big.receiveShadow = true; root.add(big);
     // plaque on the big torii
     {
@@ -154,7 +154,7 @@ export default {
       const fp = endP.clone().addScaledVector(endT, 5.3); fence.position.set(fp.x, endP.y - 0.05, fp.z); fence.rotation.y = ry; root.add(fence);
       { const pv = new THREE.Mesh(new THREE.PlaneGeometry(9, 9).rotateX(-Math.PI / 2), stdMat({ map: pavingTex(R() * 1000 | 0), vertexColors: false, color: '#c9c2b4', roughness: 0.95, detail: 0.3, detailScale: 1.5 }));
         pv.material.map.repeat.set(4, 4); const c0 = endP.clone().addScaledVector(endT, 0.6); pv.position.set(c0.x, endP.y + 0.025, c0.z); pv.rotation.y = ry; pv.receiveShadow = true; root.add(pv); }
-      const lastT = new THREE.Mesh(toriiGeo({ h: 4.3, span: 3.7, r: 0.19, seg: 14 }), stdMat({ roughness: 0.55, detail: 0.3, detailScale: 2 })); lastT.castShadow = true;
+      const lastT = new THREE.Mesh(toriiGeo({ h: 4.3, span: 3.7, r: 0.19, seg: 14 }), stdMat({ roughness: 0.55, detail: 0.3, detailScale: 2, selfLit: 0.4 })); lastT.castShadow = true;
       const tp = endP.clone().addScaledVector(endT, 3.3); lastT.position.set(tp.x, endP.y - 0.05, tp.z); lastT.rotation.y = ry; root.add(lastT);
       // tea bench with red cloth and parasol
       const bb = new Builder();
@@ -300,9 +300,9 @@ export default {
       },
       env(t) {
         return {
-          sky: { top: '#4f7fbf', hor: '#f0d2b4', bot: '#c9c0b4', sunDir, sunCol: '#ffd9a8', sunGlow: 2.2, halo: 1.0, cloud: 0.35, cloudCol: '#c9b6a8', cloudLit: '#fff2e0', haze: 0.6 },
+          sky: { top: '#4f7fbf', hor: '#f0d2b4', bot: '#c9c0b4', sunDir, sunCol: '#ffd9a8', sunGlow: 2.2, halo: 1.0, cloud: 0.25, cloudCol: '#c9b6a8', cloudLit: '#fff2e0', cum: 1, cumH: 0.17, cumCol: '#a8aec4', cumLit: '#fff8ee', cumSeed: 0.4, haze: 0.6 },
           fog: { color: '#d6c8ae', density: fogAt(t) },
-          hemi: { sky: '#b4c6d6', ground: '#5e5a3c', i: 2.05 },
+          hemi: { sky: '#b4c6d6', ground: '#7a7250', i: 2.3 },
           sun: { dir: sunDir, color: '#ffd8a6', i: 4.2, range: 32 },
           exposure: 1.3, bloom: 0.3, thresh: 1.3, rays: 0.65, sat: 1.12, contrast: 1.04, tint: [1.02, 1.0, 0.97], lift: [0.012, 0.008, 0.012], vign: 0.45,
           wind: 0.8,
