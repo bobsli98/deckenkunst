@@ -106,15 +106,6 @@ export function mapleClumpTex(seed, palette) {
   }
   return toTex(c);
 }
-export function grassTex(seed = 3) {
-  const R = rng(seed), [c, x] = canvas(128, 128);
-  for (let i = 0; i < 60; i++) {
-    const bx = R.range(8, 120), h = R.range(50, 120), lean = R.range(-25, 25), g = (R.range(90, 150)) | 0;
-    x.strokeStyle = `rgb(${(g * 0.6) | 0},${g},${(g * 0.35) | 0})`; x.lineWidth = R.range(1.5, 3);
-    x.beginPath(); x.moveTo(bx, 128); x.quadraticCurveTo(bx + lean * 0.3, 128 - h * 0.6, bx + lean, 128 - h); x.stroke();
-  }
-  return toTex(c);
-}
 export function fernTex(seed = 4) {
   const R = rng(seed), [c, x] = canvas(256, 256);
   for (let f = 0; f < 6; f++) {
@@ -193,13 +184,6 @@ export function norenTex(text, { bg = '#1d2a4a', fg = '#efe8dc', panels = 3, fon
   chars.slice(0, panels).forEach((ch, i) => htext(x, ch, pw * (i + 0.5), 150, pw * 0.8, 96, font, '900'));
   // slits between panels (alpha via separate canvas)
   return toTex(c);
-}
-export function norenAlpha(panels = 3) {
-  const [c, x] = canvas(384, 256);
-  x.fillStyle = '#fff'; x.fillRect(0, 0, 384, 256);
-  x.fillStyle = '#000'; const pw = 384 / panels;
-  for (let i = 1; i < panels; i++) x.fillRect(i * pw - 4, 60, 8, 196);
-  return toTex(c, { srgb: false });
 }
 // vertical or horizontal shop sign; returns texture. glow signs: dark background, bright text
 export function signTex(text, { w = 128, h = 512, bg = '#f2efe6', fg = '#b0141c', border = null, font = GOTHIC, vertical = true, sub = null, weight = '900' } = {}) {
@@ -291,17 +275,6 @@ export function smokeTex(seed = 9) {
   }
   return toTex(c, { srgb: false });
 }
-// torii pillar inscription (black text on vermilion)
-export function toriiTextTex(seed) {
-  const R = rng(seed), [c, x] = canvas(64, 512);
-  x.fillStyle = '#d2401c'; x.fillRect(0, 0, 64, 512);
-  x.fillStyle = '#16100c';
-  const names = ['奉納', '奉納'], who = ['株式会社', '有限会社', '山田', '佐藤', '鈴木', '高橋', '田中', '伊藤', '渡辺', '中村', '小林', '加藤'];
-  vtext(x, names[0], 32, 40, 140, 40, MINCHO, '900');
-  vtext(x, R.pick(who) + R.pick(['商店', '一同', '工業', '家', '建設', '酒造']), 32, 170, 470, 34, MINCHO, '900');
-  return toTex(c);
-}
-
 export function petalTex(colors = ['#f6c6d2', '#f9d8e0', '#f3b5c6', '#fbe6ea']) {
   const [c, x] = canvas(256, 64);
   colors.forEach((col, k) => {

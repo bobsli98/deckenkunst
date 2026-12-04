@@ -48,18 +48,6 @@ export class Builder {
     this.parts.push(g);
     return g;
   }
-  // add an already-prepared geometry under a matrix
-  addMatrix(geo, color, matrix) {
-    const g = geo.index ? geo.toNonIndexed() : geo.clone();
-    g.applyMatrix4(matrix);
-    const c = new THREE.Color(color), n = g.attributes.position.count, col = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
-    if (!(opts.keepColor && g.attributes.color)) g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
-    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color', 'uv'].includes(k)) g.deleteAttribute(k);
-    this.parts.push(g);
-    return g;
-  }
   get empty() { return this.parts.length === 0; }
   build() { if (!this.parts.length) return new THREE.BufferGeometry(); const g = mergeGeometries(this.parts, false); this.parts = []; g.computeBoundingSphere(); g.computeBoundingBox(); return g; }
 }

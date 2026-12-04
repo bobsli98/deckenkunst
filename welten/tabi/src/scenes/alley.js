@@ -1,14 +1,12 @@
 // 5 · 横丁 – a narrow alley of tiny izakaya at dusk: red paper lanterns, noren curtains, smoke from the grills,
 // tangled wires overhead, wet ground, and at the end a train rumbling over the elevated tracks.
 import * as THREE from 'three';
-import { Path, Builder, boxB, cylB, clamp, smooth, lerp, TAU, rng } from '../util.js';
+import { Path, Builder, boxB, cylB, clamp, smooth, lerp, rng, mergeGeometries } from '../util.js';
 import { stdMat, makeGlowMap } from '../mats.js';
 import { Rig } from '../camera.js';
-import { instanced, roofInto } from '../props.js';
 import { personParts, Crowd } from '../people.js';
-import { chochinTex, norenTex, signTex, shelfTex, windowsTex, smokeTex, glowTex, canvas, toTex, GOTHIC, MINCHO } from '../textures.js';
+import { chochinTex, norenTex, signTex, shelfTex, windowsTex, smokeTex, canvas, toTex } from '../textures.js';
 import { particleField } from '../fx.js';
-import { mergeGeometries } from '../util.js';
 
 // a texture atlas: draw cells from canvases, remap geometry uvs into them
 class Atlas {

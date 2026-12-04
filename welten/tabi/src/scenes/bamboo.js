@@ -1,13 +1,12 @@
 // 2 · 竹林 – a path through a towering bamboo grove at midday: swaying culms, dappled light, brushwood fences, a rickshaw.
 import * as THREE from 'three';
-import { Path, PathField, heightMesh, Builder, boxB, cylB, clamp, smooth, fbm, lerp, roundNormals, TAU } from '../util.js';
+import { Path, PathField, heightMesh, Builder, boxB, cylB, smooth, fbm, lerp, roundNormals, TAU, mergeGeometries, rng } from '../util.js';
 import { stdMat } from '../mats.js';
 import { Rig } from '../camera.js';
 import { stoneLanternGeo, toriiGeo, instanced, crossQuads, broadleafGeos, COL, roofInto } from '../props.js';
 import { foliage, rockGeo } from '../scenery.js';
 import { bambooLeafTex, culmTex, brushTex, shaftTex, petalTex, clumpTex, fernTex } from '../textures.js';
 import { particleField, shafts } from '../fx.js';
-import { mergeGeometries, rng } from '../util.js';
 import { personParts, Crowd } from '../people.js';
 
 export default {
@@ -66,7 +65,6 @@ export default {
 
     // ---------- brushwood fences along the path ----------
     {
-      const panel = new Builder();
       const bt = brushTex(R() * 1e3 | 0);
       const pg = new THREE.BoxGeometry(2.02, 1.3, 0.14); pg.translate(0, 0.62, 0);
       const fenceMat = stdMat({ map: bt, vertexColors: false, roughness: 0.95, color: '#ffffff', alphaTest: 0.5, side: THREE.DoubleSide }); fenceMat.alphaToCoverage = true;

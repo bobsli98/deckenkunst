@@ -208,7 +208,7 @@ function step(S, kind) {
   if (kind === 'floor') { S.burst(140, 1, 0.08, 0.04, p, t, 'lowpass'); }
 }
 
-export const SCAPES = {
+const SCAPES = {
   // ---------- 1: Torii path on the mountain, morning ----------
   torii: {
     hall: 0.35, gain: 2.4,

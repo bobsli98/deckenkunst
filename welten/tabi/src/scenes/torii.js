@@ -1,12 +1,12 @@
 // 1 · 千本鳥居 – a morning walk up a mountain through tunnels of vermilion torii, past a fox shrine, to a view over the city.
 import * as THREE from 'three';
-import { Path, PathField, heightMesh, Builder, boxB, cylB, clamp, smooth, fbm, lerp, roundNormals, rng } from '../util.js';
+import { Path, PathField, heightMesh, Builder, boxB, clamp, smooth, fbm, lerp, roundNormals, rng } from '../util.js';
 import { personParts, Crowd } from '../people.js';
 import { glowMat, stdMat } from '../mats.js';
 import { Rig } from '../camera.js';
 import { toriiGeo, stoneLanternGeo, foxGeo, shrineGeo, shimenawaGeo, pagodaGeo, houseGeo, cedarGeos, broadleafGeos, instanced, crossQuads, parasolGeo, COL } from '../props.js';
 import { ridges, foliage, mistSheets, rockGeo, cloudTex } from '../scenery.js';
-import { clumpTex, fernTex, pavingTex, shaftTex, petalTex, glowTex } from '../textures.js';
+import { clumpTex, fernTex, pavingTex, shaftTex, petalTex } from '../textures.js';
 import { particleField, shafts } from '../fx.js';
 
 export default {
@@ -28,7 +28,6 @@ export default {
 
     const pagodaAt = new THREE.Vector3();
     const tun1 = [34, L * 0.48], clear = [L * 0.48, L * 0.58], tun2 = [L * 0.58 + 4, L - 16];
-    const sideOf = (s) => path.side(s);
 
     // ---------------- terrain ----------------
     const valleyY = -6;
@@ -42,7 +41,7 @@ export default {
       if (ahead > 5.2) h = Math.max(valleyY, Math.min(h, endP.y - 0.15 - (ahead - 5.2) * 2.6 - (ahead - 5.2) ** 2 * 0.015));
       return h;
     };
-    const cG = new THREE.Color(), cMoss = new THREE.Color('#4d5e2c'), cDirt = new THREE.Color('#5a4a36'), cLeaf = new THREE.Color('#6b5434'), cStone = new THREE.Color('#8f8a80');
+    const cMoss = new THREE.Color('#4d5e2c'), cDirt = new THREE.Color('#5a4a36'), cLeaf = new THREE.Color('#6b5434'), cStone = new THREE.Color('#8f8a80');
     const tg = heightMesh(-130, -330, 130, 60, 1.5, groundH, (x, z, y, c) => {
       const f = field.sample(x, z), n = fbm(x * 0.15, z * 0.15, 3);
       c.copy(cMoss).lerp(cLeaf, n * 0.8).lerp(cDirt, smooth(5, 2, f.d) * 0.8);

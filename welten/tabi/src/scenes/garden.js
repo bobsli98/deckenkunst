@@ -1,14 +1,13 @@
 // 3 · 庭園 – a temple garden on an autumn afternoon: along the veranda past the raked rock garden, sit a while,
 // then through the moss garden, past the shishi-odoshi, to the top of a red arched bridge over the koi pond.
 import * as THREE from 'three';
-import { rng, Path, heightMesh, Builder, boxB, cylB, clamp, smooth, fbm, lerp, roundNormals, TAU, vnoise } from '../util.js';
+import { rng, Path, heightMesh, Builder, boxB, cylB, clamp, smooth, fbm, lerp, roundNormals, TAU, mergeGeometries } from '../util.js';
 import { stdMat } from '../mats.js';
 import { Rig } from '../camera.js';
-import { stoneLanternGeo, instanced, crossQuads, broadleafGeos, COL, roofInto, pagodaGeo } from '../props.js';
+import { stoneLanternGeo, instanced, broadleafGeos, COL, roofInto, pagodaGeo } from '../props.js';
 import { foliage, rockGeo } from '../scenery.js';
-import { clumpTex, mapleClumpTex, mapleTex, shojiTex, woodTex, canvas, toTex, glowTex } from '../textures.js';
+import { clumpTex, mapleClumpTex, mapleTex, shojiTex, woodTex, canvas, toTex } from '../textures.js';
 import { particleField } from '../fx.js';
-import { mergeGeometries } from '../util.js';
 import { personParts, Crowd } from '../people.js';
 
 const WATER_Y = -0.25;
@@ -368,7 +367,6 @@ export default {
     const leafT = mapleTex(['#d23a16', '#f0a030', '#c42a20', '#e8602a']);
     const fl = []; for (let i = 0; i < 140; i++) { let x, z; do { x = R.range(-45, -18); z = R.range(-3, 25); } while (pondD(x, z) > -0.6); fl.push({ x, z, a: R() * TAU, sp: R.range(0.02, 0.06), t: R.int(0, 3), s: R.range(0.09, 0.14) }); }
     const lq = new THREE.PlaneGeometry(1, 1); lq.rotateX(-Math.PI / 2);
-    const uvs = lq.attributes.uv; // atlas handled with 4 meshes of one quarter each
     const leafMeshes = [0, 1, 2, 3].map((k) => {
       const g = lq.clone(); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, (uv.getX(i) + k) / 4);
       const list = fl.filter((f) => f.t === k);
@@ -382,7 +380,6 @@ export default {
     root.add(falling, motes);
 
     // ---------- camera ----------
-    const rc = islands.reduce((a, b) => a.add(new THREE.Vector3(b.x, 0.3, b.z)), new THREE.Vector3()).multiplyScalar(1 / islands.length);
     const keys = [[0, 0], [30, 9.5], [40, 11.6], [96, 12.2], [112, 15.5], [140, ENG - 0.5], [156, ENG + 4], [175, ENG + 8.6], [196, ENG + 10.6], [255, L - 9], [282, L - 0.6], [300, L]];
     const looks = [
       { t0: 22, t1: 106, at: [6.6, 0.9, 10], w: 0.93, ease: 10 },

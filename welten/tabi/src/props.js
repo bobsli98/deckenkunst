@@ -1,6 +1,6 @@
 // Reusable Japanese props, built as merged vertex-coloured geometries (good for instancing).
 import * as THREE from 'three';
-import { Builder, boxB, cylB, rng, TAU, mergeGeometries } from './util.js';
+import { Builder, boxB, cylB, TAU, mergeGeometries } from './util.js';
 
 export const COL = {
   shu: '#ee6428', shuDark: '#a02c12', black: '#1b1714', stone: '#8d8a82', stoneDark: '#6c6a64', moss: '#5f7236',
@@ -144,7 +144,7 @@ export function shrineGeo(R, { w = 6, d = 4.5, h = 3.0 } = {}) {
 
 // five-storey pagoda
 // hip roof with upturned corners: square of side `size`, rising `rise` to the centre (base at y=0, open underneath)
-export function hipRoofGeo(size, rise, curl = 0.35, segs = 14) {
+function hipRoofGeo(size, rise, curl = 0.35, segs = 14) {
   const g = new THREE.PlaneGeometry(size, size, segs, segs); g.rotateX(-Math.PI / 2);
   const p = g.attributes.position, h = size / 2;
   for (let i = 0; i < p.count; i++) {

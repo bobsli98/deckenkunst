@@ -22,7 +22,7 @@ der Mauszeiger verschwindet. Der Browser hält den Bildschirm wach, solange die 
 Energiesparen und Bildschirmsperre auszuschalten und das Netzteil anzuschliessen.
 
 Tasten (optional): **→ / N** nächste Szene, **←** vorherige, **1–6** Szene direkt, **Leertaste** Pause, **M** Ton, **↑ ↓** oder **+ −** Lautstärke (wird gemerkt), **F** Vollbild,
-**K** Grafikqualität (bei Ruckeln niedriger stellen), **T** Ortstitel ein/aus, **H** Hilfe.
+**K** Grafikqualität (bei Ruckeln niedriger stellen), **T** Ortstitel ein/aus, **L** Leistungsanzeige ein/aus, **H** Hilfe.
 
 URL-Parameter: `?scene=3` startet bei Szene 3, `?dur=120` verkürzt jede Szene auf zwei Minuten (Kamerafahrt bleibt gleich, wird abgeschnitten),
 `?seed=42` erzeugt immer dieselben Details. `?paint=1` legt zusätzlich einen Aquarell-/Pinsel-Filter über das Bild (Kuwahara, Tusche-Kanten, Papier; nur Qualität mittel/hoch).
@@ -61,14 +61,16 @@ npm run build      # -> dist/index.html und tabi.html
 ```
 
 Aufbau: `src/main.js` (Szenenwechsel, Überblendung, Titel, adaptive Auflösung), `src/scenes/*.js` (eine Datei pro Ort: Geometrie, Kameraweg, Licht),
-`src/post.js` (Bloom, Lichtstrahlen, Farbe), `src/mats.js` (Wind, Lichtkarte für Laternen und Neon, Spiegelungen auf Wasser und nassem Boden),
+`src/people.js` (Figuren und ihre Bewegungen), `src/hud.js` (Leistungsanzeige), `src/post.js` (Bloom, Lichtstrahlen, Farbe), `src/mats.js` (Wind, Lichtkarte für Laternen und Neon, Spiegelungen auf Wasser und nassem Boden),
 `src/audio.js` und `src/audiobufs.js` (alle Geräusche werden mit WebAudio synthetisiert, keine Aufnahmen, auch die Stimmen im Hintergrund sind
 aus japanischen Vokal-Formanten zusammengesetzt). Werkzeuge: `tools/shots.mjs` macht Testbilder, `tools/perf.mjs` zählt Drawcalls und
-Dreiecke pro Szene, `tools/audio.mjs` rendert die Klangkulissen offline als WAV.
+Dreiecke pro Szene, `tools/audio.mjs` rendert die Klangkulissen offline als WAV, `tools/lineup/` stellt die Figuren nebeneinander,
+`tools/hudtest.mjs` prüft die Leistungsanzeige.
 
 ## Bekannte Grenzen
 
-Nur im Software-Renderer getestet (Standbilder). Pro Szene höchstens etwa 420 Drawcalls und 2 Mio. Dreiecke, das sollte eine
-normale Laptop-Grafik schaffen. Bei Ruckeln senkt sich die Auflösung von selbst, sonst mit **K** die Qualität reduzieren.
-Nicht geprüft: echte Bildrate und wie die Geräusche klingen (nur als Spektrogramm angeschaut).
+Nur im Software-Renderer getestet (Standbilder). Pro Szene höchstens etwa 520 Drawcalls und 1,6 Mio. Dreiecke, das sollte
+auch eine einfache Grafikkarte wie die GT 1030 schaffen. Bei Ruckeln senkt sich die Auflösung von selbst, sonst mit **K** die Qualität reduzieren.
+Nicht geprüft: echte Bildrate, wie die Geräusche klingen (nur als Spektrogramm angeschaut) und das Windows-Skript des
+Monitors (das Linux-Gegenstück ist getestet).
 Alle Orte, Schilder und Namen sind erfunden.

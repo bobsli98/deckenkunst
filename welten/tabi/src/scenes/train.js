@@ -4,11 +4,10 @@ import * as THREE from 'three';
 import { Path, Builder, boxB, cylB, clamp, smooth, lerp, rng, TAU, roundNormals, planarUV } from '../util.js';
 import { stdMat, glowMat } from '../mats.js';
 import { Rig } from '../camera.js';
-import { houseGeo, instanced, toriiGeo, broadleafGeos, COL, roofInto } from '../props.js';
+import { houseGeo, instanced, toriiGeo, broadleafGeos, roofInto } from '../props.js';
 import { personParts, Crowd } from '../people.js';
 import { ridges, foliage } from '../scenery.js';
-import { posterTex, ledTex, stationSignTex, windowsTex, clumpTex, glowTex, signTex, moquetteTex, vinylTex, GOTHIC } from '../textures.js';
-import { glowSprites } from '../fx.js';
+import { posterTex, ledTex, stationSignTex, clumpTex, signTex, moquetteTex, vinylTex } from '../textures.js';
 
 const FLOOR = 1.15; // car floor above rail top
 const CHUNK = 100;

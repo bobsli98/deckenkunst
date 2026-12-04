@@ -65,10 +65,10 @@ export function outfit(R, kind) {
 const ARM = {
   down: [0, -0.15, 0, 0.09], umbrella: [-0.35, -1.45, 0.15, 0.09], phone: [-0.12, -1.6, 0.5, 0.05], pocket: [0.12, -0.35, 0, 0.13],
   counter: [-0.5, -1.05, 0.4, 0.05], lap: [-0.25, -1.05, 0.32, 0.06], pray: [-0.3, -1.95, 0.95, 0], hold: [-0.55, -0.75, 0.55, 0.02],
-  bag: [0.04, -0.08, 0, 0.13], photo: [-1.15, -0.75, 0.42, 0.12], book: [-0.3, -1.4, 0.45, 0.05], pull: [0.25, -0.2, 0, 0.18], rest: [-0.05, -0.5, 0.25, 0.1],
+  bag: [0.04, -0.08, 0, 0.13], photo: [-1.15, -0.75, 0.42, 0.12], book: [-0.3, -1.4, 0.45, 0.05],
 };
 
-function armGeo(o, side, mode, stride, s) {
+function armGeo(o, side, mode, stride) {
   const [a1, a2, inw, abd] = ARM[mode] || ARM.down;
   const a = new Builder(), L1 = 0.3, L2 = 0.27, sl = o.sleeve;
   a.add(new THREE.SphereGeometry(0.054, 8, 6), sl, [0, -0.03, 0], [0, 0, 0], [1, 1.1, 1]);
@@ -281,7 +281,7 @@ export function personParts(R, opts = {}) {
   const armsB = new Builder();
   const pivotArms = new THREE.Vector3(0, shoulderY, 0);
   for (const side of [-1, 1]) {
-    const g = armGeo(o, side, arms[side < 0 ? 0 : 1], stride, s);
+    const g = armGeo(o, side, arms[side < 0 ? 0 : 1], stride);
     const sep = opts.split === 'arms' || (opts.split === 'right' && side === 1);
     if (sep) armsB.add(g, '#fff', opts.split === 'arms' ? [side * SX, 0, 0] : [0, 0, 0], [0, 0, 0], [1, 1, 1], keep);
     else B.add(g, '#fff', [side * SX, shoulderY, 0], [0, 0, 0], [1, 1, 1], keep);

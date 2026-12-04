@@ -2,14 +2,13 @@
 // clear umbrellas, utility poles and sagging cables, a crossing with a real light cycle (people wait, taxis
 // pass, then everyone crosses to the "piyo piyo" signal), a giant screen, and everything doubled in the wet asphalt.
 import * as THREE from 'three';
-import { Path, Builder, boxB, cylB, clamp, smooth, lerp, rng } from '../util.js';
+import { Path, Builder, boxB, cylB, clamp, lerp, rng, mergeGeometries } from '../util.js';
 import { stdMat, makeGlowMap } from '../mats.js';
 import { Rig, monotone } from '../camera.js';
 import { umbrellaGeo } from '../props.js';
 import { personGeo, outfit } from '../people.js';
 import { signTex, neonTex, posterTex, smokeTex, canvas, toTex, htext, vtext, GOTHIC, MINCHO } from '../textures.js';
 import { particleField } from '../fx.js';
-import { mergeGeometries } from '../util.js';
 
 class Atlas {
   constructor(cols, rows, cw, ch) { this.cols = cols; this.rows = rows; [this.c, this.x] = canvas(cols * cw, rows * ch); this.cw = cw; this.ch = ch; this.n = 0; }

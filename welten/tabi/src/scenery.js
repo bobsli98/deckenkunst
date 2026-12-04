@@ -1,7 +1,7 @@
 // Shared scenery: distant mountain ridges (painted, misty layers), foliage materials, mist sheets, rocks.
 import * as THREE from 'three';
 import { stdMat, foliageDepth } from './mats.js';
-import { fbm, rng, TAU } from './util.js';
+import { fbm, rng } from './util.js';
 
 // Layers of mountain silhouettes on arcs around a centre. Unlit, coloured by layer and height (mist at the base).
 export function ridges({ cx = 0, cz = 0, dir = 0, spread = Math.PI * 1.2, layers = [], seed = 1, base = -60 }) {
