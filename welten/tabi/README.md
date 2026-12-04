@@ -5,12 +5,12 @@ in einer Endlosschleife. Man muss nichts bedienen. Zu hören sind nur Umgebungsg
 
 | # | Ort | Tageszeit | Was zu sehen und zu hören ist |
 |---|-----|-----------|-------------------------------|
-| 1 | 千本鳥居 Tausend Tore | Morgen | Der Weg durch Tunnel aus roten Torii den Berg hinauf, Fuchsschrein, Zedern und Kirschblüten, oben der Blick über eine Stadt mit Pagode. Vögel, Krähen, Wind. |
-| 2 | 竹林の小径 Bambuswald | Mittag | Ein Pfad zwischen tausenden Bambusrohren, Rikscha, Laternen, kleiner Schrein, Blick hinauf ins Blätterdach. Knarzender Bambus, Rauschen. |
-| 3 | 庭園 Garten | Herbstnachmittag | Sitzen auf der Holzveranda eines Tempels, Kiesgarten, Ahorn, Koi im Teich, Shishi-odoshi, rote Bogenbrücke. Wasser, Klacken des Bambus, Grillen. |
-| 4 | 各駅停車 Regionalzug | Sonnenuntergang | Im Zug an Reisfeldern, Dörfern, Bahnübergängen und dem Meer vorbei, Fuji im Abendrot, Halt am Bahnhof 夕凪. Rattern, Bahnübergangsglocken, Bahnhofsmelodie. |
-| 5 | 思い出横丁 Izakaya-Gasse | Abend | Eine enge Gasse voller Lampions, Noren und Yakitori-Rauch bis unter eine Bahnbrücke. Stimmengewirr, Brutzeln, Gläser, ein Zug oben. |
-| 6 | 夢見通り Neon im Regen | Nacht | Eine Neonstrasse im Regen, Konbini, Automaten, Schirme, Taxis an der Kreuzung, Riesenbildschirme, alles gespiegelt im nassen Asphalt. Regen, Ampelsignal, Donner. |
+| 1 | 千本鳥居 Tausend Tore | Morgen | Der Weg durch Tunnel aus roten Torii den Berg hinauf, Fuchsschrein mit Laternen, Zedern und Kirschblüten, oben durch ein letztes Tor der Blick über die Stadt auf eine Pagode. Vögel, Krähen, Wind. |
+| 2 | 竹林の小径 Bambuswald | Mittag | Ein Pfad zwischen tausenden Bambusrohren und Reisigzäunen, Rikscha, Laternen, kleiner Schrein, Blick hinauf ins Blätterdach, am Ende ein Strohdachtor. Knarzender Bambus, Rauschen. |
+| 3 | 庭園 Garten | Herbstnachmittag | Sitzen unter dem Vordach eines Tempels vor dem Kiesgarten, über der Lehmmauer eine Pagode, Ahorn und Ginkgo, Shishi-odoshi am Bambuszaun, Koi im Teich, rote Bogenbrücke. Wasser, Klacken des Bambus, Grillen. |
+| 4 | 各駅停車 Regionalzug | Sonnenuntergang | Im Zug an Reisfeldern, Dörfern, Bahnübergängen und dem Meer vorbei, Fuji im Abendrot, Halt am kleinen Bahnhof 夕凪 mit Blumenkästen. Rattern, Bahnübergangsglocken, Bahnhofsmelodie. |
+| 5 | 思い出横丁 Izakaya-Gasse | Abend | Eine enge Gasse voller Lampions, Noren und Yakitori-Rauch, Gäste an den Tresen, bis zu den Bars unter der Bahnbrücke. Stimmengewirr, Lachen, Brutzeln, Gläser, Züge oben. |
+| 6 | 夢見通り Neon im Regen | Nacht | Eine Neonstrasse im Regen, Konbini, Automaten, Leute mit Schirmen, die an der Ampel warten, Taxis, Riesenbildschirme, alles gespiegelt im nassen Asphalt. Regen auf Schirmen, Ampelsignal, Stimmen, Donner. |
 
 Jede Szene dauert etwa fünf Minuten. Weg und Kamera sind pro Szene fest, die Details (Häuser, Schilder, Bäume, Leute)
 werden bei jeder Runde neu erzeugt, die zweite Runde sieht also etwas anders aus.
@@ -18,9 +18,10 @@ werden bei jeder Runde neu erzeugt, die zweite Runde sieht also etwas anders aus
 ## Starten
 
 `tabi.html` in Chrome oder Edge öffnen (braucht WebGL 2, kein Internet) und auf **Reise beginnen** klicken. Das Bild geht in den Vollbildmodus,
-der Mauszeiger verschwindet. Am Laptop am besten Energiesparen und Bildschirmsperre ausschalten.
+der Mauszeiger verschwindet. Der Browser hält den Bildschirm wach, solange die Seite sichtbar ist. Sicherer ist es trotzdem, am Laptop
+Energiesparen und Bildschirmsperre auszuschalten und das Netzteil anzuschliessen.
 
-Tasten (optional): **→ / N** nächste Szene, **←** vorherige, **1–6** Szene direkt, **Leertaste** Pause, **M** Ton, **F** Vollbild,
+Tasten (optional): **→ / N** nächste Szene, **←** vorherige, **1–6** Szene direkt, **Leertaste** Pause, **M** Ton, **↑ ↓** oder **+ −** Lautstärke (wird gemerkt), **F** Vollbild,
 **K** Grafikqualität (bei Ruckeln niedriger stellen), **T** Ortstitel ein/aus, **H** Hilfe.
 
 URL-Parameter: `?scene=3` startet bei Szene 3, `?dur=120` verkürzt jede Szene auf zwei Minuten (Kamerafahrt bleibt gleich, wird abgeschnitten),
@@ -36,9 +37,13 @@ npm run build      # -> dist/index.html und tabi.html
 
 Aufbau: `src/main.js` (Szenenwechsel, Überblendung, Titel, adaptive Auflösung), `src/scenes/*.js` (eine Datei pro Ort: Geometrie, Kameraweg, Licht),
 `src/post.js` (Bloom, Lichtstrahlen, Farbe), `src/mats.js` (Wind, Lichtkarte für Laternen und Neon, Spiegelungen auf Wasser und nassem Boden),
-`src/audio.js` (alle Geräusche werden mit WebAudio synthetisiert, keine Aufnahmen). `tools/shots.mjs` macht Testbilder mit Playwright.
+`src/audio.js` und `src/audiobufs.js` (alle Geräusche werden mit WebAudio synthetisiert, keine Aufnahmen, auch die Stimmen im Hintergrund sind
+aus japanischen Vokal-Formanten zusammengesetzt). Werkzeuge: `tools/shots.mjs` macht Testbilder, `tools/perf.mjs` zählt Drawcalls und
+Dreiecke pro Szene, `tools/audio.mjs` rendert die Klangkulissen offline als WAV.
 
 ## Bekannte Grenzen
 
-Nur im Software-Renderer getestet (Standbilder). Nicht geprüft: Bildrate auf echter Grafikkarte und wie die Geräusche klingen.
+Nur im Software-Renderer getestet (Standbilder). Pro Szene höchstens etwa 420 Drawcalls und 2 Mio. Dreiecke, das sollte eine
+normale Laptop-Grafik schaffen. Bei Ruckeln senkt sich die Auflösung von selbst, sonst mit **K** die Qualität reduzieren.
+Nicht geprüft: echte Bildrate und wie die Geräusche klingen (nur als Spektrogramm angeschaut).
 Alle Orte, Schilder und Namen sind erfunden.
