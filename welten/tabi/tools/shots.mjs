@@ -12,7 +12,7 @@ const logs = [];
 p.on('console', (m) => { const t = m.text(); if (!/GPU stall|Automatic fallback|swiftshader/i.test(t)) logs.push(m.type() + ': ' + t.slice(0, 500)); });
 p.on('pageerror', (e) => logs.push('PAGEERROR: ' + e.message));
 const s0 = states[0].scene ?? 0;
-await p.goto('file://' + path.resolve('dist/index.html') + `?autostart&freeze&ui=0&noadapt&nofs&scene=${s0 + 1}&t=${states[0].t ?? 0}&seed=${process.env.SEED || 1234}&${query}`);
+await p.goto('file://' + path.resolve(process.env.DIST || 'dist/index.html') + `?autostart&freeze&ui=0&noadapt&nofs&scene=${s0 + 1}&t=${states[0].t ?? 0}&seed=${process.env.SEED || 1234}&${query}`);
 await p.waitForFunction(() => window.__stats && window.__stats.frame > 1, null, { timeout: 300000 });
 for (let i = 0; i < states.length; i++) {
   const st = states[i];

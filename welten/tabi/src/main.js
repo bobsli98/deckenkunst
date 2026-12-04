@@ -28,9 +28,9 @@ renderer.toneMapping = THREE.NoToneMapping;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 
 const QUAL = [
-  { name: 'niedrig', scale: 0.6, samples: 0, shadow: 1024, refl: 0.33, paint: 0 },
-  { name: 'mittel', scale: 0.8, samples: 2, shadow: 2048, refl: 0.45, paint: 1 },
-  { name: 'hoch', scale: 1.0, samples: 4, shadow: 2048, refl: 0.5, paint: 1 },
+  { name: 'niedrig', scale: 0.6, samples: 0, shadow: 1024, refl: 0.33, paint: 0, ao: 0 },
+  { name: 'mittel', scale: 0.8, samples: 2, shadow: 2048, refl: 0.45, paint: 1, ao: 1 },
+  { name: 'hoch', scale: 1.0, samples: 4, shadow: 2048, refl: 0.5, paint: 1, ao: 1 },
 ];
 let qi = clamp(+(qs.get('q') ?? localStorage.getItem('tabi.q') ?? 2), 0, 2);
 let post = new Post(renderer, QUAL[qi].samples);
@@ -182,7 +182,7 @@ function render(e) {
     else { sunUV.set(sp.x * 0.5 + 0.5, sp.y * 0.5 + 0.5); const off = Math.max(Math.abs(sp.x), Math.abs(sp.y)); rays *= clamp(1.6 - off * 0.6, 0, 1); }
   }
   const _m = post.main; if (window.__showRefl && e.refl) post.main = reflRT;
-  post.render({ exposure: e.exposure, bloom: e.bloom, thresh: e.thresh, rays, sunUV, time: U.uTime.value, fade: fade * fade, sat: e.sat, contrast: e.contrast, tint: e.tint, lift: e.lift, vign: e.vign, fringe: e.fringe, shTint: e.shTint, hiTint: e.hiTint, paint: (qs.has('paint') ? +qs.get('paint') : (e.paint ?? 0)) * QUAL[qi].paint, spread: e.spread, ink: e.ink, paper: e.paper });
+  post.render({ exposure: e.exposure, bloom: e.bloom, thresh: e.thresh, rays, sunUV, time: U.uTime.value, fade: fade * fade, sat: e.sat, contrast: e.contrast, tint: e.tint, lift: e.lift, vign: e.vign, fringe: e.fringe, shTint: e.shTint, hiTint: e.hiTint, cam: camera, ao: (qs.has('ao') ? +qs.get('ao') : (e.ao ?? 1)) * QUAL[qi].ao, aoRadius: e.aoRadius, aoStrength: e.aoStrength, aoDist: e.aoDist, paint: (qs.has('paint') ? +qs.get('paint') : (e.paint ?? 0)) * QUAL[qi].paint, spread: e.spread, ink: e.ink, paper: e.paper });
   post.main = _m;
   stats.calls = renderer.info.render.calls; stats.tris = renderer.info.render.triangles; stats.geos = renderer.info.memory.geometries; stats.texs = renderer.info.memory.textures;
 }

@@ -25,7 +25,7 @@ Tasten (optional): **→ / N** nächste Szene, **←** vorherige, **1–6** Szen
 **K** Grafikqualität (bei Ruckeln niedriger stellen), **T** Ortstitel ein/aus, **L** Leistungsanzeige ein/aus, **H** Hilfe.
 
 URL-Parameter: `?scene=3` startet bei Szene 3, `?dur=120` verkürzt jede Szene auf zwei Minuten (Kamerafahrt bleibt gleich, wird abgeschnitten),
-`?seed=42` erzeugt immer dieselben Details. `?paint=1` legt zusätzlich einen Aquarell-/Pinsel-Filter über das Bild (Kuwahara, Tusche-Kanten, Papier; nur Qualität mittel/hoch).
+`?seed=42` erzeugt immer dieselben Details. `?paint=1` legt zusätzlich einen Aquarell-/Pinsel-Filter über das Bild (Kuwahara, Tusche-Kanten, Papier; nur Qualität mittel/hoch). `?ao=0` schaltet die weichen Kontaktschatten (Ambient Occlusion) ab; auf Qualität niedrig sind sie ohnehin aus.
 
 ## Menschen
 
@@ -61,11 +61,14 @@ npm run build      # -> dist/index.html und tabi.html
 ```
 
 Aufbau: `src/main.js` (Szenenwechsel, Überblendung, Titel, adaptive Auflösung), `src/scenes/*.js` (eine Datei pro Ort: Geometrie, Kameraweg, Licht),
-`src/people.js` (Figuren und ihre Bewegungen), `src/hud.js` (Leistungsanzeige), `src/post.js` (Bloom, Lichtstrahlen, Farbe), `src/mats.js` (Wind, Lichtkarte für Laternen und Neon, Spiegelungen auf Wasser und nassem Boden),
+`src/people.js` (Figuren und ihre Bewegungen), `src/hud.js` (Leistungsanzeige), `src/post.js` (Bloom, Lichtstrahlen, Ambient Occlusion, Farbe), `src/mats.js` (Wind, Lichtkarte für Laternen und Neon, Spiegelungen auf Wasser und nassem Boden),
 `src/audio.js` und `src/audiobufs.js` (alle Geräusche werden mit WebAudio synthetisiert, keine Aufnahmen, auch die Stimmen im Hintergrund sind
 aus japanischen Vokal-Formanten zusammengesetzt). Werkzeuge: `tools/shots.mjs` macht Testbilder, `tools/perf.mjs` zählt Drawcalls und
 Dreiecke pro Szene, `tools/audio.mjs` rendert die Klangkulissen offline als WAV, `tools/lineup/` stellt die Figuren nebeneinander,
 `tools/hudtest.mjs` prüft die Leistungsanzeige.
+Ein Vorschauvideo entsteht in zwei Schritten: `node tools/video.mjs '[{"name":"1_torii","scene":0,"t0":100,"dur":5.2}]'` rendert Einzelbilder
+nach `shots/video/` (langsam, aber fortsetzbar), danach schneidet `python3 tools/video_compose.py` sie mit Ortstiteln, Überblendungen und den
+Klangkulissen aus `tools/audio.mjs` zu `shots/tabi_sneak_peek.mp4` (braucht ffmpeg und Pillow).
 
 ## Bekannte Grenzen
 
