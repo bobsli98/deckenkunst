@@ -20,6 +20,7 @@ window.addEventListener('error', (e) => { $('err').textContent += (e.message || 
 // ---------- renderer ----------
 const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+renderer.info.autoReset = false;
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
 renderer.toneMapping = THREE.NoToneMapping;
@@ -152,6 +153,7 @@ function frame(dt, force = false) {
 }
 
 function render(e) {
+  renderer.info.reset();
   scene.updateMatrixWorld();
   // planar reflection (water, wet street)
   if (e.refl) {
@@ -181,6 +183,7 @@ function render(e) {
   const _m = post.main; if (window.__showRefl && e.refl) post.main = reflRT;
   post.render({ exposure: e.exposure, bloom: e.bloom, thresh: e.thresh, rays, sunUV, time: U.uTime.value, fade: fade * fade, sat: e.sat, contrast: e.contrast, tint: e.tint, lift: e.lift, vign: e.vign, fringe: e.fringe });
   post.main = _m;
+  stats.calls = renderer.info.render.calls; stats.tris = renderer.info.render.triangles; stats.geos = renderer.info.memory.geometries; stats.texs = renderer.info.memory.textures;
 }
 
 // ---------- main loop ----------
@@ -194,7 +197,7 @@ function loop(now) {
   if (phase === 'switch') {
     // the screen is black now: build the next scene
     si = pending; if (si === 0) pass++; pending = null;
-    t = 0; build(si); phase = 'in'; fade = 0; titleShown = false;
+    t = 0; U.uTime.value = 0; build(si); phase = 'in'; fade = 0; titleShown = false;
     last = performance.now(); return;
   }
   if (paused || freeze) dt = 0;
@@ -228,7 +231,15 @@ function begin() {
   audio.start(); audio.setMuted(audio.muted); audio.play(SCENES[si].audio);
   const el = document.documentElement; if (el.requestFullscreen && !qs.has('nofs')) el.requestFullscreen().catch(() => {});
   phase = 'in'; fade = 0; t = 0; last = performance.now();
+  keepAwake();
 }
+// keep the screen from sleeping while the journey runs (where the browser allows it)
+let wake = null;
+async function keepAwake() { try { if ('wakeLock' in navigator && !wake && document.visibilityState === 'visible') { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } } catch (e) { wake = null; } }
+document.addEventListener('visibilitychange', () => { if (started && document.visibilityState === 'visible') { keepAwake(); last = performance.now(); } });
+// if the GPU drops the context (driver reset, sleep), reload into the same place
+canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); toast('Grafik wird neu gestartet …'); });
+canvas.addEventListener('webglcontextrestored', () => { const u = new URL(location.href); u.searchParams.set('scene', si + 1); location.replace(u.toString()); });
 $('go').addEventListener('click', begin);
 window.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();

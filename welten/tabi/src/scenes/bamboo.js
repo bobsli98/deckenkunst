@@ -32,7 +32,7 @@ export default {
 
     // ---------- bamboo ----------
     const H = 17;
-    const culm = new THREE.CylinderGeometry(0.06, 0.075, H, 8, 16, true); culm.translate(0, H / 2 - 0.2, 0);
+    const culm = new THREE.CylinderGeometry(0.06, 0.075, H, 7, 10, true); culm.translate(0, H / 2 - 0.2, 0);
     const ct = culmTex(R() * 1e3 | 0); ct.repeat.set(1, H / 0.42);
     const culmMat = stdMat({ map: ct, vertexColors: false, roughness: 0.42, wind: 0.55, windH: H, windF: 0.7, detail: 0.15, detailScale: 3 });
     // leaf crown: cards along the upper part
