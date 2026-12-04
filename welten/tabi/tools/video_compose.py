@@ -11,7 +11,7 @@ JP = '/usr/share/fonts/opentype/ipafont-gothic/ipagp.ttf'
 SERIF = '/usr/share/fonts/truetype/freefont/FreeSerif.ttf'
 SERIF_I = '/usr/share/fonts/truetype/freefont/FreeSerifItalic.ttf'
 CLIPS = [  # dir, audio, title (as in the app)
-    ('1_fuji', 'fuji', ('逆さ富士', 'Fuji im Spiegel', 'Morgendämmerung am stillen See', '暁')),
+    ('1_fuji', 'fuji', ('逆さ富士', 'Fuji im Spiegel', 'Morgendämmerung am Kawaguchi-See', '暁')),
     ('2_torii', 'torii', ('千本鳥居', 'Tausend Tore', 'Morgen am Berg der Füchse', '朝')),
     ('3_sakura', 'sakura', ('花筏', 'Blütenflöße', 'Frühlingsmorgen am Kirschblütenkanal', '春')),
     ('4_bamboo', 'bamboo', ('竹林の小径', 'Der Bambushain', 'Mittag, wenn der Wind durch die Halme geht', '昼')),

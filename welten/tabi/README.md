@@ -5,7 +5,7 @@ in einer Endlosschleife. Man muss nichts bedienen. Zu hören sind nur Umgebungsg
 
 | # | Ort | Tageszeit | Was zu sehen und zu hören ist |
 |---|-----|-----------|-------------------------------|
-| 1 | 逆さ富士 Fuji im Spiegel | Morgendämmerung | Am Ufer eines stillen Sees, der Fuji rosa im ersten Licht und gespiegelt im Wasser, Nebel, ein rotes Torii im Flachwasser, Pagode auf der Landzunge, Fotograf mit Stativ, Angler am Steg, ein Ruderboot, Enten. Wellenschlag, Milan, Enten, ferne Glocke. |
+| 1 | 逆さ富士 Fuji im Spiegel | Morgendämmerung | Angelehnt an den Kawaguchi-See: Uferpromenade mit Lavendelbeeten und runden Kochia-Büschen, der Fuji rosa im ersten Licht und gespiegelt im Wasser, das Städtchen an seinem Fuss mit letzten erleuchteten Fenstern, die lange flache Seebrücke mit frühen Autos, eine bewaldete Insel mit kleinem roten Torii, Schwanen-Tretboote am Steg, Fotograf mit Stativ, Angler, ein Ruderboot, Enten. Wellenschlag, Milan, Enten, ferne Glocke. |
 | 2 | 千本鳥居 Tausend Tore | Morgen | Der Weg durch Tunnel aus roten Torii den Berg hinauf, Fuchsschrein mit Laternen, Zedern und Kirschblüten, oben durch ein letztes Tor der Blick über die Stadt auf eine Pagode. Vögel, Krähen, Wind. |
 | 3 | 花筏 Blütenflöße | Frühlingsmorgen | Ein Kanal mit Steinmauern unter einem Tunnel aus blühenden Kirschbäumen, Lampionketten, Blütenblätter fallen und treiben als Flösse auf dem Wasser, Hanami-Picknick auf blauer Plane, Dango-Stand, über die rote Holzbrücke, hinten fährt ein Zug übers Viadukt. Japanbuschsänger, Spatzen, Stimmen und Lachen, Fahrradklingel. |
 | 4 | 竹林の小径 Bambuswald | Mittag | Ein Pfad zwischen tausenden Bambusrohren und Reisigzäunen, Rikscha, Laternen, kleiner Schrein, Blick hinauf ins Blätterdach, am Ende ein Strohdachtor. Knarzender Bambus, Rauschen. |
@@ -78,4 +78,4 @@ Nur im Software-Renderer getestet (Standbilder). Pro Szene höchstens etwa 520 D
 auch eine einfache Grafikkarte wie die GT 1030 schaffen. Bei Ruckeln senkt sich die Auflösung von selbst, sonst mit **K** die Qualität reduzieren.
 Nicht geprüft: echte Bildrate, wie die Geräusche klingen (nur als Spektrogramm angeschaut) und das Windows-Skript des
 Monitors (das Linux-Gegenstück ist getestet).
-Alle Orte, Schilder und Namen sind erfunden.
+Die Fuji-Szene ist frei an den Kawaguchi-See angelehnt; alle anderen Orte, Schilder und Namen sind erfunden.

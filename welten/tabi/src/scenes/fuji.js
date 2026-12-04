@@ -1,14 +1,15 @@
-// 0 · 逆さ富士 – dawn at a still lake: the snow cap of Fuji turns pink and is mirrored in the water.
-// Along the shore past a photographer and his tripod, a couple on a bench, onto a wooden pier with moored boats,
-// an angler at its end; a red torii stands in the shallows, a pagoda on the wooded headland, a rower crosses.
+// 0 · 逆さ富士 – dawn at Lake Kawaguchi: the snow cap of Fuji turns pink and is mirrored in the water.
+// A lakeside promenade with lavender beds and round kochia bushes, past a photographer and his tripod and a couple
+// on a bench, onto a wooden pier with swan boats; the lakeside town at the foot of the mountain, the long low bridge
+// on the left, a small wooded island with a red torii, a rower crosses.
 import * as THREE from 'three';
 import { rng, Path, PathField, heightMesh, Builder, boxB, cylB, clamp, smooth, fbm, lerp, roundNormals, TAU, mergeGeometries } from '../util.js';
 import { stdMat } from '../mats.js';
 import { Rig } from '../camera.js';
-import { instanced, toriiGeo, pagodaGeo, houseGeo, cedarGeos, crossQuads, COL } from '../props.js';
+import { instanced, toriiGeo, houseGeo, cedarGeos, crossQuads, COL } from '../props.js';
 import { foliage, rockGeo, ridges, mistSheets, cloudTex } from '../scenery.js';
-import { clumpTex, canvas, toTex, woodTex } from '../textures.js';
-import { particleField } from '../fx.js';
+import { clumpTex, canvas, toTex, woodTex, glowTex } from '../textures.js';
+import { particleField, glowSprites } from '../fx.js';
 import { personParts, personGeo, Crowd } from '../people.js';
 
 const DECK = 0.55; // pier deck height above the water
@@ -27,6 +28,39 @@ function tuftTex(seed, { blade = ['#b89a5a', '#c8ac6a', '#9a7e48'], plume = null
   return toTex(c);
 }
 
+// lavender: grey-green stems with purple flower spikes on a transparent card
+function lavTex(seed) {
+  const R = rng(seed), [c, x] = canvas(128, 128);
+  for (let i = 0; i < 46; i++) {
+    const x0 = 64 + R.range(-30, 30), len = R.range(70, 118), bend = R.range(-22, 22);
+    x.strokeStyle = R.pick(['#6a7a5c', '#7a8a68', '#5a6a50']); x.lineWidth = R.range(1, 1.8);
+    x.beginPath(); x.moveTo(64 + (x0 - 64) * 0.3, 128); x.quadraticCurveTo(x0 + bend * 0.2, 128 - len * 0.6, x0 + bend, 128 - len); x.stroke();
+    const sp = R.range(0.22, 0.34);
+    for (let k = 0; k < 9; k++) {
+      const u = 1 - sp * (k / 9), px = 64 + (x0 - 64) * 0.3 + (x0 + bend - 64 - (x0 - 64) * 0.3) * u * u, py = 128 - len * u;
+      x.fillStyle = R.pick(['#8a78b4', '#7a68a4', '#9c8cc0', '#6e5c94', '#a898c4']);
+      x.beginPath(); x.ellipse(px + R.range(-1, 1), py, R.range(2, 3.2), R.range(2.6, 4), 0, 0, TAU); x.fill();
+    }
+  }
+  return toTex(c);
+}
+
+// a swan pedal boat (white body, long neck, orange beak), bow towards +z, origin at the waterline
+function swanGeo() {
+  const b = new Builder(), W = '#f4f2ec';
+  b.add(new THREE.SphereGeometry(1, 16, 10), W, [0, 0.1, 0], [0, 0, 0], [1.05, 0.5, 1.65]);
+  b.add(boxB(1.3, 0.12, 1.7), '#3a5a8a', [0, 0.42, -0.15]); // seat well
+  b.add(boxB(1.2, 0.5, 0.12), '#3a5a8a', [0, 0.45, -0.95]); // backrest
+  const neck = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.3, 1.2), new THREE.Vector3(0, 1.05, 1.62), new THREE.Vector3(0, 1.75, 1.48), new THREE.Vector3(0, 2.15, 1.72)]);
+  b.add(new THREE.TubeGeometry(neck, 10, 0.17, 8), W);
+  b.add(new THREE.SphereGeometry(0.25, 10, 8), W, [0, 2.2, 1.82], [0, 0, 0], [0.8, 0.85, 1.25]);
+  b.add(new THREE.ConeGeometry(0.1, 0.32, 8), '#e8862a', [0, 2.13, 2.18], [Math.PI / 2, 0, 0]);
+  b.add(new THREE.SphereGeometry(0.06, 6, 4), '#1a1a1a', [0, 2.22, 2.02]);
+  for (const k of [-1, 1]) b.add(new THREE.SphereGeometry(1, 10, 7), W, [k * 0.92, 0.55, -0.25], [0.25, 0, -k * 0.2], [0.22, 0.42, 1.05]); // wings
+  b.add(new THREE.SphereGeometry(1, 10, 7), W, [0, 0.72, -1.45], [-0.5, 0, 0], [0.55, 0.3, 0.5]); // tail
+  return b.build();
+}
+
 // a wooden rowboat (wasen), bow towards +z, origin at the waterline
 function boatGeo(len = 4.2, col = '#6a4c32') {
   const b = new Builder(), w = 1.15;
@@ -43,7 +77,7 @@ function boatGeo(len = 4.2, col = '#6a4c32') {
 
 export default {
   id: 'fuji', audio: 'fuji',
-  title: { jp: '逆さ富士', de: 'Fuji im Spiegel', sub: 'Morgendämmerung am stillen See', hanko: '暁' },
+  title: { jp: '逆さ富士', de: 'Fuji im Spiegel', sub: 'Morgendämmerung am Kawaguchi-See', hanko: '暁' },
   build(ctx) {
     const R = ctx.R, root = new THREE.Group();
     const sunDir = new THREE.Vector3(0.88, 0.1, 0.28).normalize();
@@ -65,7 +99,7 @@ export default {
       if (f.s < PIER_S - 0.5) h = lerp(f.h - 0.08, h, smooth(1.4, 4, f.d));
       return h;
     };
-    const cGrass = new THREE.Color('#8a8048'), cDry = new THREE.Color('#b0985c'), cGreen = new THREE.Color('#4e5c30'), cPath = new THREE.Color('#a49a88'), cSand = new THREE.Color('#857a68'), cBed = new THREE.Color('#3e4440');
+    const cGrass = new THREE.Color('#6e7c42'), cDry = new THREE.Color('#8e8a52'), cGreen = new THREE.Color('#4a5e30'), cPath = new THREE.Color('#a49a88'), cSand = new THREE.Color('#857a68'), cBed = new THREE.Color('#3e4440');
     const g = heightMesh(-150, -40, 150, 110, 1, groundH, (x, z, y, c) => {
       const n = fbm(x * 0.2, z * 0.2, 3), m = fbm(x * 0.05 + 3, z * 0.05, 2), f = field.sample(x, z);
       c.copy(cGrass).lerp(cDry, n).lerp(cGreen, smooth(0.45, 0.7, m) * 0.7 + smooth(10, 40, z - shoreZ(x)) * 0.5);
@@ -112,14 +146,80 @@ export default {
     ] }));
     root.add(ridges({ cx: 0, cz: 0, dir: Math.PI, spread: Math.PI * 0.9, base: -30, seed: R() * 10, layers: [{ dist: 700, h: 110, freq: 5, top: '#4a4a5a', bot: '#7a7080' }] }));
 
-    // ---------- the wooded headland with the pagoda ----------
-    const HC = new THREE.Vector2(120, -250);
-    const headH = (x, z) => { const dx = (x - HC.x) / 95, dz = (z - HC.y) / 70, q = 1 - dx * dx - dz * dz; return (q > 0 ? Math.pow(q, 0.7) * 42 : q * 6) + (fbm(x * 0.03, z * 0.03, 3) - 0.5) * 8 - 1.5; };
+    // ---------- the small wooded island out in the lake (with a little red torii on its shore) ----------
+    const HC = new THREE.Vector2(84, -228);
+    const headH = (x, z) => { const dx = (x - HC.x) / 30, dz = (z - HC.y) / 20, q = 1 - dx * dx - dz * dz; return (q > 0 ? Math.pow(q, 0.6) * 13 : q * 5) + (fbm(x * 0.06, z * 0.06, 3) - 0.5) * 3 - 1.2; };
     {
-      const cA = new THREE.Color('#2a3a26'), cB = new THREE.Color('#40482a'), cC = new THREE.Color('#6a4a2a');
-      const hg = heightMesh(HC.x - 110, HC.y - 85, HC.x + 110, HC.y + 85, 3, headH, (x, z, y, c) => { c.copy(cA).lerp(cB, fbm(x * 0.08, z * 0.08, 3)).lerp(cC, smooth(0.6, 0.75, fbm(x * 0.05 + 4, z * 0.05, 2)) * 0.6); });
+      const cA = new THREE.Color('#2a3a26'), cB = new THREE.Color('#40482a'), cC = new THREE.Color('#6a5a48');
+      const hg = heightMesh(HC.x - 40, HC.y - 30, HC.x + 40, HC.y + 30, 2, headH, (x, z, y, c) => { c.copy(cA).lerp(cB, fbm(x * 0.08, z * 0.08, 3)).lerp(cC, smooth(1.5, 0.2, y)); });
       root.add(new THREE.Mesh(hg, stdMat({ detail: 0.5, detailScale: 0.4 })));
     }
+
+    let farTrees;
+    // ---------- the far shore: the lakeside town at the foot of the mountain ----------
+    const farZ = (x) => -365 + (fbm(x * 0.006 + 2, 3.3, 3) - 0.5) * 50 - smooth(150, 600, Math.abs(x)) * 40;
+    const farH = (x, z) => { const d = farZ(x) - z; return d < 0 ? -2 + d * 0.1 : 0.6 + Math.min(d, 20) * 0.06 + smooth(40, 140, d) * (6 + fbm(x * 0.01, z * 0.01, 3) * 22); };
+    {
+      const cA = new THREE.Color('#4a5440'), cB = new THREE.Color('#2e3a30'), cS = new THREE.Color('#7a7468');
+      const fg = heightMesh(-760, -600, 760, -310, 6, farH, (x, z, y, c) => { c.copy(cA).lerp(cB, smooth(4, 14, y)).lerp(cS, smooth(1.2, 0.3, y)); });
+      root.add(new THREE.Mesh(fg, stdMat({ detail: 0.3, detailScale: 0.2 })));
+      // hotels along the water, houses behind; pale walls, dark roofs, a few lit windows left over from the night
+      const blocks = [], roofs = [], lamps = [];
+      const pale = ['#b8b0a4', '#c8c2b8', '#a8a49c', '#c4b8a6', '#9ea4a8', '#c0ae98', '#b4aca0'];
+      for (let i = 0; i < 4000 && blocks.length < 210; i++) {
+        const x = R.range(-560, 520), dens = 1 - smooth(200, 560, Math.abs(x + 20));
+        if (!R.chance(0.25 + dens * 0.75)) continue;
+        const d = R.range(6, 90) * (R.chance(0.6) ? 0.5 : 1), z = farZ(x) - d, y = farH(x, z);
+        if (y > 9) continue;
+        const hotel = d < 30 && R.chance(0.14 * (0.4 + dens));
+        const w = hotel ? R.range(22, 40) : R.range(6, 12), dd = hotel ? R.range(10, 15) : R.range(6, 10), h = hotel ? R.range(12, 22) : R.range(4, 7.5);
+        const ry = R.range(-0.12, 0.12) + (R.chance(0.3) ? Math.PI / 2 : 0);
+        blocks.push({ x, y: y - 1, z, ry, sx: w, sy: h + 1, sz: dd, color: R.pick(pale) });
+        if (!hotel) roofs.push({ x, y: y + h, z, ry: ry + Math.PI / 4, sx: w * 0.78, sy: R.range(2, 3.2), sz: dd * 0.78, color: R.pick(['#3a3e48', '#4a4440', '#2e3440', '#5a4a44']) });
+      }
+      root.add(instanced(boxB(1, 1, 1), stdMat({ roughness: 0.8, selfLit: 0.1, windows: { cell: [2.8, 2.9], y0: 2.6, lit: 0.2, str: 1.3, warm: 0.85 } }), blocks, { shadow: false }));
+      const rg = new THREE.ConeGeometry(0.71, 1, 4, 1); rg.translate(0, 0.5, 0);
+      root.add(instanced(rg, stdMat({ roughness: 0.7 }), roofs, { shadow: false }));
+      // street lamps still burning along the shore road
+      for (let x = -520; x < 480; x += R.range(9, 22)) { const z = farZ(x) - R.range(3, 7); lamps.push({ x, y: farH(x, z) + 4.5, z, s: R.range(3, 5.5), color: R.chance(0.8) ? '#ffb46a' : '#d0e0ff', i: R.range(0.35, 0.7) }); }
+      for (const bl of blocks) if (R.chance(0.12)) lamps.push({ x: bl.x + R.range(-3, 3), y: bl.y + R.range(3, bl.sy * 0.8), z: bl.z + bl.sz * 0.6, s: R.range(2.5, 4), color: '#ffc07a', i: R.range(0.25, 0.5) });
+      root.add(glowSprites(lamps, glowTex(), { fog: false }));
+      farTrees = [[], []];
+      for (let i = 0; i < 6000 && farTrees[0].length + farTrees[1].length < 520; i++) {
+        const x = R.range(-700, 700), d = R.range(4, 200), z = farZ(x) - d;
+        if (blocks.some((b) => Math.abs(b.x - x) < b.sx * 0.6 + 3 && Math.abs(b.z - z) < b.sz * 0.6 + 3)) continue;
+        farTrees[R.int(0, 1)].push({ x, y: farH(x, z) - 0.5, z, ry: R() * TAU, s: R.range(0.5, 0.85) * (d < 20 ? 0.8 : 1) });
+      }
+    }
+
+    // ---------- the long, low lake bridge on the left, with a gentle rise in the middle ----------
+    const BR0 = new THREE.Vector3(-140, 0, 12), BR1 = new THREE.Vector3(-300, 0, farZ(-300) + 4);
+    const brAt = (u) => new THREE.Vector3().lerpVectors(BR0, BR1, u).setY(2.6 + Math.sin(Math.PI * u) * 6.5 + smooth(0, 0.04, u) * 1.2);
+    {
+      const b = new Builder(), N = 48, up = new THREE.Vector3(0, 0, 1), q = new THREE.Quaternion();
+      const seg = (p0, p1, w, t, col, dy = 0) => { const len = p0.distanceTo(p1) + 0.05, g = new THREE.BoxGeometry(w, t, len); q.setFromUnitVectors(up, p1.clone().sub(p0).normalize()); g.applyQuaternion(q); const m = p0.clone().add(p1).multiplyScalar(0.5); g.translate(m.x, m.y + dy, m.z); b.add(g, col); };
+      const side = new THREE.Vector3().subVectors(BR1, BR0).setY(0).normalize(); side.set(-side.z, 0, side.x);
+      for (let i = 0; i < N; i++) {
+        const p0 = brAt(i / N), p1 = brAt((i + 1) / N);
+        seg(p0, p1, 9.5, 0.45, '#b8bcc0'); seg(p0, p1, 8.6, 1.5, '#8a96a4', -0.95); // deck and box girder
+        for (const k of [-1, 1]) { const o = side.clone().multiplyScalar(k * 4.6); seg(p0.clone().add(o), p1.clone().add(o), 0.12, 0.9, '#5a6670', 0.65); }
+      }
+      const L0 = BR0.distanceTo(BR1);
+      for (let d = 30; d < L0 - 10; d += 32) {
+        const p = brAt(d / L0);
+        for (const k of [-1, 1]) { const o = side.clone().multiplyScalar(k * 2.6); b.add(cylB(0.85, 0.95, p.y + 2, 10), '#9aa2aa', [p.x + o.x, -3, p.z + o.z]); }
+        b.add(boxB(7.5, 0.8, 2.2), '#8a929c', [p.x, p.y - 2.5, p.z], [0, Math.atan2(BR1.x - BR0.x, BR1.z - BR0.z), 0]);
+      }
+      const br = new THREE.Mesh(b.build(), stdMat({ roughness: 0.6, selfLit: 0.06 })); root.add(br);
+      const bl = []; for (let d = 16; d < L0; d += 38) { for (const k of [-1, 1]) { const p = brAt(d / L0).add(side.clone().multiplyScalar(k * 4.7)); bl.push({ x: p.x, y: p.y + 6, z: p.z, s: 2.2, color: '#ffc890', i: 0.5 }); } }
+      root.add(glowSprites(bl, glowTex()));
+    }
+    // a few early cars crossing
+    const carG = (() => { const b = new Builder(); b.add(boxB(1.8, 0.8, 4.2), '#ffffff', [0, 0.25, 0]); b.add(boxB(1.6, 0.6, 2.2), '#ffffff', [0, 1.05, -0.3]); b.add(boxB(1.62, 0.4, 2.0), '#202830', [0, 1.1, -0.3], [0, 0, 0], [1, 1, 1], { keepColor: false }); return b.build(); })();
+    const cars = [0.1, 0.43, 0.71].map((u, i) => ({ u, sp: (i % 2 ? -1 : 1) * R.range(0.012, 0.018), lane: i % 2 ? 1.8 : -1.8 }));
+    const side2 = new THREE.Vector3().subVectors(BR1, BR0).setY(0).normalize(); side2.set(-side2.z, 0, side2.x);
+    const carMesh = instanced(carG, stdMat({ roughness: 0.4 }), cars.map((c, i) => ({ x: 0, y: 0, z: 0, color: ['#d8dce0', '#3a4a6a', '#c03a2a'][i] })), { shadow: false });
+    carMesh.frustumCulled = false; root.add(carMesh);
     // ---------- trees: cedars and pines on the hills behind and on the headland ----------
     const cv = [0, 1].map(() => { const v = cedarGeos(R, { h: R.range(16, 22) }); roundNormals(v.crown, 0, 0, 0.9); return v; });
     const cf = foliage(clumpTex(R() * 1e3 | 0, ['#26381e', '#2e4424', '#3a4e2a', '#1e301a'], 'needle'), { wind: 0.12, windH: 20, emissive: 0.12 });
@@ -129,11 +229,12 @@ export default {
       if (d < 16 || f.d < 6) continue; if (d < 30 && R.chance(0.6)) continue;
       ced[R.int(0, 1)].push({ x, y: groundH(x, z) - 0.3, z, ry: R() * TAU, s: R.range(0.7, 1.15) });
     }
-    for (let i = 0; i < 3000; i++) {
-      const x = HC.x + R.range(-100, 100), z = HC.y + R.range(-75, 75), y = headH(x, z);
-      if (y < 2 || Math.hypot(x - 92, z + 205) < 16) continue; // leave the pagoda clearing open
-      ced[R.int(0, 1)].push({ x, y: y - 0.5, z, ry: R() * TAU, s: R.range(0.8, 1.3) });
+    for (let i = 0; i < 1200; i++) {
+      const x = HC.x + R.range(-28, 28), z = HC.y + R.range(-18, 18), y = headH(x, z);
+      if (y < 1.2 || Math.hypot(x - (HC.x - 6), z - (HC.y + 16)) < 6) continue; // leave the clearing behind the torii open
+      ced[R.int(0, 1)].push({ x, y: y - 0.5, z, ry: R() * TAU, s: R.range(0.55, 0.95) });
     }
+    farTrees.forEach((l, i) => ced[i].push(...l));
     cv.forEach((v, i) => { root.add(instanced(v.trunk, stdMat({ color: '#7a6a68' }), ced[i], { shadow: false })); root.add(instanced(v.crown, cf.m, ced[i], { depth: cf.d, shadow: false })); });
     // a few pines leaning over the water along the shore (cast shadows on the path)
     {
@@ -160,11 +261,8 @@ export default {
       root.add(instanced(tb.build(), stdMat({ detail: 0.5, detailScale: 3 }), list)); root.add(instanced(crown, pf.m, list, { depth: pf.d }));
     }
 
-    // ---------- pagoda on the headland, torii in the shallows ----------
-    const pagodaPos = new THREE.Vector3(92, headH(92, -205) - 1, -205);
-    { const pg = new THREE.Mesh(pagodaGeo({ h: 22 }), stdMat({ side: THREE.DoubleSide, selfLit: 0.15 })); pg.position.copy(pagodaPos); pg.rotation.y = 0.5; root.add(pg); }
-    const toriiPos = new THREE.Vector3(-46, -0.7, -86);
-    { const tg = new THREE.Mesh(toriiGeo({ h: 8.5, span: 5.6, r: 0.36, seg: 14 }), stdMat({ roughness: 0.6, selfLit: 0.2 })); tg.position.copy(toriiPos); tg.rotation.y = 0.15; tg.castShadow = true; root.add(tg); }
+    // the little torii at the island's shore, facing the promenade
+    { const tg = new THREE.Mesh(toriiGeo({ h: 5.5, span: 3.8, r: 0.24, seg: 10 }), stdMat({ roughness: 0.6, selfLit: 0.35 })); tg.position.set(HC.x - 6, -0.3, HC.y + 19.5); tg.rotation.y = -0.2; root.add(tg); }
 
     // ---------- shore: stones at the waterline, reeds in the shallows, pampas and grass on land ----------
     {
@@ -186,8 +284,28 @@ export default {
       const gq = crossQuads(1.2, 1.3, 3, -0.05); roundNormals(gq, 0, 0, 1.0);
       const gf = foliage(grassT, { wind: 0.3, windH: 1.2, emissive: 0.08, shadow: false });
       const grass = [];
-      for (let i = 0; i < 9000 && grass.length < 1100; i++) { const x = R.range(-150, 150), z = R.range(-5, 60), d = z - shoreZ(x), f = field.sample(x, z); if (d < 0.6 || f.d < 2.4) continue; if (d > 20 && R.chance(0.6)) continue; if (f.d < 5 && R.chance(0.6)) continue; grass.push({ x, y: groundH(x, z), z, ry: R() * 6, s: R.range(0.4, 0.95) }); }
+      // wild grass only at the edges of the park: by the water and towards the woods
+      for (let i = 0; i < 9000 && grass.length < 600; i++) { const x = R.range(-150, 150), z = R.range(-5, 60), d = z - shoreZ(x), f = field.sample(x, z); if (d < 0.6 || f.d < 2.4) continue; if (f.d > 3.2 && f.d < 13 && d > 2) continue; if (d > 20 && R.chance(0.6)) continue; grass.push({ x, y: groundH(x, z), z, ry: R() * 6, s: R.range(0.4, 0.95) }); }
       root.add(instanced(gq, gf.m, grass, { shadow: false }));
+      // lavender beds in rows along the promenade, round kochia bushes lining the path
+      const lav = [], koc = [];
+      for (let x = -112; x < 72; x += 0.95) for (let z = -2; z < 40; z += 1.35) {
+        const xx = x + R.range(-0.15, 0.15), d = z - shoreZ(xx), f = field.sample(xx, z);
+        if (d < 2 || f.d < 4.2 || f.d > 12.5) continue;
+        if (fbm(xx * 0.035 + 7, 1.3, 2) < 0.42 || Math.abs(xx - (PX - 9)) < 6 || Math.hypot(xx - (PX - 4.2), z - shoreZ(PX - 4.2) - 1.3) < 4) continue; // beds with gaps; not by the hut or bench
+        lav.push({ x: xx, y: groundH(xx, z) - 0.05, z, ry: R() * 6, s: R.range(0.75, 1.05), color: new THREE.Color().setHSL(0, 0, R.range(0.85, 1.05)) });
+      }
+      for (let i = 0; i < 8000 && koc.length < 220; i++) {
+        const x = R.range(-110, 70), z = R.range(-2, 40), f = field.sample(x, z), d = z - shoreZ(x);
+        if (d < 1.5 || Math.abs(f.d - 3.2) > 0.6 || fbm(x * 0.05 + 2, 4.4, 2) < 0.36 || Math.abs(x - PX) < 5 || f.s > PIER_S - 1) continue;
+        if (koc.some((k) => Math.hypot(k.x - x, k.z - z) < 1.6)) continue;
+        const s = R.range(0.5, 0.78); koc.push({ x, y: groundH(x, z) - 0.06, z, ry: R() * 6, s, sy: s * R.range(1.1, 1.35), color: new THREE.Color().setHSL(R.range(0.28, 0.33), 0.45, R.range(0.2, 0.26)) });
+      }
+      const lq = crossQuads(1.15, 0.85, 3, -0.04); roundNormals(lq, 0, 0, 1.0);
+      const lf = foliage(lavTex(R() * 1e3 | 0), { wind: 0.22, windH: 0.9, emissive: 0.05, color: '#d8d0d8', shadow: false });
+      lf.m.vertexColors = false; root.add(instanced(lq, lf.m, lav, { shadow: false }));
+      const kg = new THREE.SphereGeometry(0.5, 20, 14); { const p = kg.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = 1 + (fbm(v.x * 9 + 3, v.y * 9 + v.z * 7, 2) - 0.5) * 0.18; v.multiplyScalar(n); v.y = v.y * 0.95 + 0.47; p.setXYZ(i, v.x, v.y, v.z); } kg.computeVertexNormals(); }
+      root.add(instanced(kg, stdMat({ vertexColors: false, color: '#ffffff', roughness: 0.95, detail: 0.35, detailScale: 40, selfLit: 0.1 }), koc));
     }
 
     // ---------- the pier, the boathouse, moored boats ----------
@@ -205,9 +323,12 @@ export default {
       const hut = new THREE.Mesh(houseGeo(R, { w: 4.5, d: 3.6, h: 2.6, roof: '#4a4440', wall: '#a8957a', frame: '#3a2a1e' }), stdMat({ detail: 0.5, detailScale: 3, planks: 0.16 }));
       hut.position.set(hx, groundH(hx, hz) - 0.1, hz); hut.rotation.y = Math.PI + 0.2; hut.castShadow = hut.receiveShadow = true; root.add(hut);
       // boats: tied along the pier, two pulled up on the bank
-      const boats = [{ x: PX + 1.9, y: 0.02, z: -8, ry: 0.04 }, { x: PX + 1.95, y: 0.02, z: -13.2, ry: -0.03 }, { x: PX - 1.95, y: 0.02, z: -18, ry: Math.PI + 0.05 }, { x: PX + 5.5, y: groundH(PX + 5.5, shoreZ(PX + 5.5) - 0.2) + 0.25, z: shoreZ(PX + 5.5) - 0.2, ry: 1.3, rz: 0.12 }, { x: PX + 8, y: groundH(PX + 8, shoreZ(PX + 8)) + 0.28, z: shoreZ(PX + 8), ry: 1.6, rz: -0.1 }];
-      boats.forEach((o, i) => { o.s = 1; o.color = ['#7a5a3a', '#5a6a72', '#8a4a32', '#6a5a48', '#4a5a4a'][i]; });
+      const boats = [{ x: PX + 1.9, y: 0.02, z: -8, ry: 0.04 }, { x: PX + 1.95, y: 0.02, z: -13.2, ry: -0.03 }, { x: PX + 5.5, y: groundH(PX + 5.5, shoreZ(PX + 5.5) - 0.2) + 0.25, z: shoreZ(PX + 5.5) - 0.2, ry: 1.3, rz: 0.12 }, { x: PX + 8, y: groundH(PX + 8, shoreZ(PX + 8)) + 0.28, z: shoreZ(PX + 8), ry: 1.6, rz: -0.1 }];
+      boats.forEach((o, i) => { o.s = 1; o.color = ['#7a5a3a', '#5a6a72', '#6a5a48', '#4a5a4a'][i]; });
       root.add(instanced(boatG, stdMat({ vertexColors: true, roughness: 0.7, detail: 0.5, detailScale: 5 }), boats));
+      // swan boats moored side by side on the left of the pier, beaks towards the walkway
+      const swans = [-6.5, -9.6, -12.7, -15.8, -18.9].map((z, i) => ({ x: PX - 4.3, y: -0.02, z: z + R.range(-0.2, 0.2), ry: Math.PI / 2 + R.range(-0.08, 0.08), s: 0.92 }));
+      root.add(instanced(swanGeo(), stdMat({ roughness: 0.45, selfLit: 0.08 }), swans));
     }
     // a bench at the root of the pier, facing the mountain
     const benchP = new THREE.Vector3(PX - 4.2, 0, shoreZ(PX - 4.2) + 1.3); benchP.y = groundH(benchP.x, benchP.z);
@@ -275,7 +396,7 @@ export default {
     const fujiAt = [FUJI.x, FUJI.y + 230, FUJI.z];
     const looks = [
       { t0: -20, t1: 64, at: fujiAt, w: 0.85, ease: 12 },
-      { t0: 58, t1: 104, at: [toriiPos.x, toriiPos.y + 5, toriiPos.z], w: 0.7, ease: 10 },
+      { t0: 58, t1: 104, at: [HC.x - 6, 6, HC.y + 10], w: 0.6, ease: 10 },
       { t0: 118, t1: 160, at: [benchP.x, benchP.y + 0.8, benchP.z - 3], w: 0.5, ease: 8 },
       { t0: 196, t1: 232, at: [angP.x - 3, 0.6, angP.z], w: 0.35, ease: 8 },
       { t0: 238, t1: 305, at: fujiAt, w: 0.9, ease: 14 },
@@ -294,6 +415,8 @@ export default {
         for (const k of [-1, 1]) { const oar = rower.userData['oar' + k]; oar.rotation.set(0, Math.sin(u) * 0.6 * k, 0.15 * Math.cos(u) * k); }
         ducks.forEach((d, i) => { const a = d.ph + t * d.sp; o.position.set(d.cx + Math.cos(a) * d.r, 0, d.cz + Math.sin(a) * d.r * 0.6); o.rotation.set(0, Math.atan2(-Math.sin(a) * Math.sign(d.sp), Math.cos(a) * Math.sign(d.sp) * 0.6), 0); o.scale.setScalar(1); o.updateMatrix(); duckMesh.setMatrixAt(i, o.matrix); });
         duckMesh.instanceMatrix.needsUpdate = true;
+        cars.forEach((c, i) => { const u = ((c.u + t * c.sp) % 1 + 1) % 1, p = brAt(u), p2 = brAt(Math.min(1, u + 0.002)); o.position.set(p.x + side2.x * c.lane, p.y, p.z + side2.z * c.lane); o.lookAt(p2.x + side2.x * c.lane, p2.y, p2.z + side2.z * c.lane); if (c.sp < 0) o.rotateY(Math.PI); o.scale.setScalar(1); o.updateMatrix(); carMesh.setMatrixAt(i, o.matrix); });
+        carMesh.instanceMatrix.needsUpdate = true;
         mist.children.forEach((m, i) => { m.position.x += dt * (0.3 + i * 0.15); });
         return { speed: rig.speed, wood: s > PIER_S, near: { water: clamp(1 - Math.abs(cam.position.z - shoreZ(cam.position.x)) / 12, 0.2, 1), rower: clamp(1 - rower.position.distanceTo(cam.position) / 120, 0, 1) } };
       },
