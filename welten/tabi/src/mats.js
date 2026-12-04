@@ -1,0 +1,154 @@
+// Shared shader uniforms and a patched MeshStandardMaterial:
+//  wind sway, procedural detail noise in world space, a top-down "glow map" for many small lights (lanterns, neon),
+//  and an optional planar reflection (water, wet asphalt).
+import * as THREE from 'three';
+
+export const U = {
+  uTime: { value: 0 },
+  uWind: { value: 1 },
+  uGlow: { value: null },
+  uGlowBox: { value: new THREE.Vector4(0, 0, 1, 1) }, // x0, z0, 1/w, 1/d
+  uGlowStr: { value: 0 },
+  uGlowH: { value: 3.5 },
+  uRefl: { value: null },
+  uScreen: { value: new THREE.Vector2(1, 1) },
+  uRain: { value: 0 },
+};
+
+const NOISE = /* glsl */`
+float h31(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+float vn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+  return mix(mix(mix(h31(i), h31(i+vec3(1,0,0)), f.x), mix(h31(i+vec3(0,1,0)), h31(i+vec3(1,1,0)), f.x), f.y),
+             mix(mix(h31(i+vec3(0,0,1)), h31(i+vec3(1,0,1)), f.x), mix(h31(i+vec3(0,1,1)), h31(i+vec3(1,1,1)), f.x), f.y), f.z); }
+float fb3(vec3 p){ return vn3(p)*0.55 + vn3(p*2.03)*0.28 + vn3(p*4.1)*0.17; }
+`;
+
+/**
+ * opts: three MeshStandardMaterial params plus
+ *  wind: sway amplitude (0 = none), windH: height that sways fully, windF: frequency
+ *  detail: strength of world-space noise on albedo, detailScale
+ *  glow: receive the glow map (0..1)
+ *  refl: planar reflection strength (0 = none), reflRough, wet: puddle mask strength
+ */
+export function stdMat(opts = {}) {
+  const { wind = 0, windH = 4, windF = 1, detail = 0, detailScale = 1, glow = 0, refl = 0, reflRough = 0.02, wet = 0, rainRipple = 0, waterAlpha = 0, reflBase = 0.35, ...p } = opts;
+  const m = new THREE.MeshStandardMaterial({ vertexColors: p.vertexColors !== undefined ? p.vertexColors : true, roughness: 0.85, metalness: 0, ...p });
+  const key = `w${wind > 0 ? 1 : 0}d${detail > 0 ? 1 : 0}g${glow > 0 ? 1 : 0}r${refl > 0 ? 1 : 0}`;
+  m.userData.patch = { wind, windH, windF, detail, detailScale, glow, refl, reflRough, wet, rainRipple };
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, U);
+    sh.uniforms.uWindAmp = { value: wind }; sh.uniforms.uWindH = { value: windH }; sh.uniforms.uWindF = { value: windF };
+    sh.uniforms.uDetail = { value: detail }; sh.uniforms.uDetailScale = { value: detailScale }; sh.uniforms.uGlowAmt = { value: glow };
+    sh.uniforms.uReflAmt = { value: refl }; sh.uniforms.uReflRough = { value: reflRough }; sh.uniforms.uWet = { value: wet }; sh.uniforms.uRipple = { value: rainRipple };
+    m.userData.shader = sh;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>
+        uniform float uTime, uWind, uWindAmp, uWindH, uWindF; varying vec3 vWPos;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        ${wind > 0 ? `{
+          vec3 ip = vec3(0.0);
+          #ifdef USE_INSTANCING
+            ip = instanceMatrix[3].xyz;
+          #endif
+          float hh = max(position.y, 0.0) / uWindH; float k = hh * hh * uWindAmp * uWind;
+          float ph = dot(ip.xz, vec2(0.37, 0.53));
+          float sx = sin(uTime * 0.9 * uWindF + ph) * 0.7 + sin(uTime * 2.3 * uWindF + ph * 1.7) * 0.25 + sin(uTime * 5.1 * uWindF + ph * 3.1 + position.x * 3.0) * 0.08;
+          float sz = sin(uTime * 0.7 * uWindF + ph * 1.3 + 1.0) * 0.5 + sin(uTime * 1.9 * uWindF + ph * 2.1) * 0.2;
+          transformed.x += sx * k; transformed.z += sz * k;
+        }` : ''}`)
+      .replace('#include <project_vertex>', `#include <project_vertex>
+        { vec4 wp = vec4(transformed, 1.0);
+          #ifdef USE_INSTANCING
+            wp = instanceMatrix * wp;
+          #endif
+          vWPos = (modelMatrix * wp).xyz; }`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+        uniform float uTime, uDetail, uDetailScale, uGlowAmt, uGlowStr, uGlowH, uReflAmt, uReflRough, uWet, uRipple, uRain;
+        uniform sampler2D uGlow, uRefl; uniform vec4 uGlowBox; uniform vec2 uScreen; varying vec3 vWPos;
+        ${NOISE}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        ${detail > 0 ? `{ float n = fb3(vWPos * uDetailScale); float n2 = vn3(vWPos * uDetailScale * 7.0);
+           diffuseColor.rgb *= 1.0 + (n - 0.5) * uDetail * 1.6 + (n2 - 0.5) * uDetail * 0.5; }` : ''}`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        float wetMask = 0.0;
+        ${wet > 0 ? `{ float pn = fb3(vec3(vWPos.xz * 0.35, 0.0)); wetMask = smoothstep(0.5 - uWet * 0.25, 0.56 - uWet * 0.2, pn);
+           roughnessFactor = mix(roughnessFactor, 0.06, wetMask); diffuseColor.rgb *= mix(1.0, 0.55, wetMask); }` : ''}`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        ${glow > 0 ? `{ vec2 gu = (vWPos.xz - uGlowBox.xy) * uGlowBox.zw;
+           vec3 gl = texture2D(uGlow, gu).rgb;
+           float hf = exp(-max(vWPos.y - uGlowH, 0.0) * 0.35);
+           totalEmissiveRadiance += diffuseColor.rgb * gl * hf * uGlowStr * uGlowAmt; }` : ''}`)
+      .replace('#include <opaque_fragment>', `
+        ${refl > 0 ? `{
+          vec2 suv = gl_FragCoord.xy / uScreen;
+          vec3 nrm = normal;
+          float rip = 0.0;
+          ${rainRipple > 0 ? `{ vec2 q = vWPos.xz * 2.2; vec2 cell = floor(q); vec2 f = fract(q) - 0.5;
+              float ph = fract(uTime * 0.9 + h31(vec3(cell, 1.0)));
+              float r = length(f + (vec2(h31(vec3(cell, 2.0)), h31(vec3(cell, 3.0))) - 0.5) * 0.5);
+              rip = sin((r - ph * 0.5) * 60.0) * smoothstep(0.5 * ph + 0.04, 0.5 * ph, r) * (1.0 - ph) * uRain * uRipple; }` : ''}
+          vec2 dist = vec2(fb3(vWPos * 3.0 + uTime * 0.3) - 0.5, fb3(vWPos * 3.0 + 7.0 - uTime * 0.25) - 0.5) * uReflRough * 0.35 + rip * 0.015;
+          float rough = mix(uReflRough, 0.004, wetMask);
+          vec3 rc = vec3(0.0); float tw = 0.0;
+          for (int i = 0; i < 7; i++) { float o = (float(i) - 3.0) / 3.0; float w = 1.0 - abs(o) * 0.6;
+            rc += texture2D(uRefl, suv + dist + vec2(o * rough * 0.15, o * rough * 1.4)).rgb * w; tw += w; }
+          rc /= tw;
+          vec3 V = normalize(cameraPosition - vWPos);
+          float fres = 0.04 + 0.96 * pow(1.0 - clamp(V.y, 0.0, 1.0), 5.0);
+          float amt = uReflAmt * mix(${reflBase.toFixed(3)} + fres * ${(1 - reflBase).toFixed(3)}, 1.0, wetMask);
+          outgoingLight = mix(outgoingLight, rc, clamp(amt, 0.0, 1.0)) + rc * amt * wetMask * 0.15;
+          ${waterAlpha > 0 ? `diffuseColor.a = mix(${waterAlpha.toFixed(3)}, 1.0, fres);` : ''}
+        }` : ''}
+        #include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => key + (wet > 0 ? 'wet' : '') + (rainRipple > 0 ? 'rip' : '') + (waterAlpha > 0 ? 'wa' + waterAlpha : '') + 'rb' + reflBase;
+  return m;
+}
+
+// depth material for alpha-tested, wind-swayed foliage casting shadows
+export function foliageDepth(map, alphaTest = 0.5, wind = 0, windH = 4, windF = 1) {
+  const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest });
+  if (wind > 0) {
+    d.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, U); sh.uniforms.uWindAmp = { value: wind }; sh.uniforms.uWindH = { value: windH }; sh.uniforms.uWindF = { value: windF };
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime, uWind, uWindAmp, uWindH, uWindF;')
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+        { vec3 ip = vec3(0.0);
+          #ifdef USE_INSTANCING
+            ip = instanceMatrix[3].xyz;
+          #endif
+          float hh = max(position.y, 0.0) / uWindH; float k = hh * hh * uWindAmp * uWind; float ph = dot(ip.xz, vec2(0.37, 0.53));
+          transformed.x += (sin(uTime * 0.9 * uWindF + ph) * 0.7 + sin(uTime * 2.3 * uWindF + ph * 1.7) * 0.25 + sin(uTime * 5.1 * uWindF + ph * 3.1 + position.x * 3.0) * 0.08) * k;
+          transformed.z += (sin(uTime * 0.7 * uWindF + ph * 1.3 + 1.0) * 0.5 + sin(uTime * 1.9 * uWindF + ph * 2.1) * 0.2) * k; }`);
+    };
+    d.customProgramCacheKey = () => 'fdw';
+  }
+  return d;
+}
+
+// unlit glowing material (neon tubes, lantern paper, windows): colour * intensity, feeds the bloom
+export function glowMat(color, intensity = 3, opts = {}) {
+  const c = new THREE.Color(color).multiplyScalar(intensity);
+  return new THREE.MeshBasicMaterial({ color: c, toneMapped: false, ...opts });
+}
+
+// build a glow texture from point lights: [{x, z, r, color:[r,g,b], i}]
+export function makeGlowMap(lights, x0, z0, x1, z1, res = 0.25) {
+  const nx = Math.ceil((x1 - x0) / res), nz = Math.ceil((z1 - z0) / res);
+  const data = new Float32Array(nx * nz * 4);
+  for (const L of lights) {
+    const r = L.r || 3, ci = (L.x - x0) / res, cj = (L.z - z0) / res, R = Math.ceil((r * 2.2) / res);
+    for (let j = Math.max(0, Math.floor(cj - R)); j <= Math.min(nz - 1, Math.ceil(cj + R)); j++) for (let i = Math.max(0, Math.floor(ci - R)); i <= Math.min(nx - 1, Math.ceil(ci + R)); i++) {
+      const dx = (i - ci) * res, dz = (j - cj) * res, d2 = (dx * dx + dz * dz) / (r * r);
+      const f = (L.i || 1) / (1 + d2 * 4) * Math.exp(-d2 * 0.6);
+      const k = (j * nx + i) * 4; data[k] += L.color[0] * f; data[k + 1] += L.color[1] * f; data[k + 2] += L.color[2] * f; data[k + 3] = 1;
+    }
+  }
+  const half = new Uint16Array(data.length);
+  for (let i = 0; i < data.length; i++) half[i] = THREE.DataUtils.toHalfFloat(Math.min(data[i], 60000));
+  const tex = new THREE.DataTexture(half, nx, nz, THREE.RGBAFormat, THREE.HalfFloatType);
+  tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true;
+  tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+  return { tex, box: new THREE.Vector4(x0, z0, 1 / (nx * res), 1 / (nz * res)) };
+}
