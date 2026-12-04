@@ -324,15 +324,16 @@ export function culmTex(seed = 11) {
 }
 // brushwood fence (shibagaki): dense vertical twigs
 export function brushTex(seed = 12) {
+  // brushwood fence: bundled twigs, ragged top edge (alpha), two tying bands
   const R = rng(seed), [c, x] = canvas(256, 128);
-  x.fillStyle = '#3a2a1a'; x.fillRect(0, 0, 256, 128);
-  for (let i = 0; i < 500; i++) {
-    const px = R() * 256, k = R.range(0.6, 1.3);
-    x.strokeStyle = `rgb(${(120 * k) | 0},${(88 * k) | 0},${(55 * k) | 0})`; x.lineWidth = R.range(1, 3);
-    x.beginPath(); x.moveTo(px, 128); x.lineTo(px + R.range(-6, 6), 0); x.stroke();
+  x.fillStyle = '#4a3a26'; x.fillRect(0, 22, 256, 106);
+  for (let i = 0; i < 900; i++) {
+    const px = R() * 256, k = R.range(0.6, 1.35), top = R.range(0, 26);
+    x.strokeStyle = `rgb(${(132 * k) | 0},${(104 * k) | 0},${(70 * k) | 0})`; x.lineWidth = R.range(0.8, 2.6);
+    x.beginPath(); x.moveTo(px, 128); x.lineTo(px + R.range(-7, 7), top); x.stroke();
   }
-  // tying bands
-  for (const y of [30, 90]) { x.fillStyle = '#2b1e12'; x.fillRect(0, y, 256, 7); x.fillStyle = 'rgba(200,170,110,0.4)'; x.fillRect(0, y, 256, 2); }
+  for (let i = 0; i < 60; i++) { const px = R() * 256; x.strokeStyle = 'rgba(70,55,35,0.9)'; x.lineWidth = 1; x.beginPath(); x.moveTo(px, 30); x.lineTo(px + R.range(-14, 14), R.range(0, 14)); x.stroke(); }
+  for (const y of [44, 96]) { x.fillStyle = '#2b1e12'; x.fillRect(0, y, 256, 6); x.fillStyle = 'rgba(200,170,110,0.45)'; x.fillRect(0, y, 256, 2); }
   return toTex(c, { repeat: true });
 }
 
