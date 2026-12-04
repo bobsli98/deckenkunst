@@ -63,15 +63,44 @@ export default {
       const b = new Builder(), x0 = -11, x1 = 21, z0 = -9, zE = 0;
       b.add(boxB(x1 - x0, 0.66, zE - z0), '#5a4a3a', [(x0 + x1) / 2, 0, (z0 + zE) / 2]);
       // posts along the veranda edge and the wall line
-      for (const x of [-11, -7, -3, 1, 3.6, 10.4, 14, 17.5, 21]) { b.add(boxB(0.15, 3.3, 0.15), COL.woodDark, [x, 0, 1.85]); } // wide bay where we sit for (let x = x0; x <= x1 + 0.01; x += 2.0) b.add(boxB(0.2, 2.7, 0.2), COL.woodDark, [x, 0.6, zE]);
+      for (const x of [-11, -7, -3, 1, 3.6, 10.4, 14, 17.5, 21]) { b.add(boxB(0.15, 3.3, 0.15), COL.woodDark, [x, 0, 1.85]); } // wide bay where we sit
+      for (let x = x0; x <= x1 + 0.01; x += 2.0) b.add(boxB(0.2, 2.7, 0.2), COL.woodDark, [x, 0.6, zE]); // wall-line posts framing the shoji bays
+      b.add(boxB(x1 - x0, 0.12, 0.16), COL.woodDark, [(x0 + x1) / 2, 0.62, zE - 0.08]); // sill track
+      b.add(boxB(x1 - x0, 0.14, 0.18), COL.woodDark, [(x0 + x1) / 2, 3.16, zE - 0.08]); // lintel (kamoi)
       b.add(boxB(x1 - x0 + 0.3, 0.25, 0.25), COL.woodDark, [(x0 + x1) / 2, 3.3, 1.85]);
       b.add(boxB(x1 - x0 + 0.3, 0.3, 0.25), COL.woodDark, [(x0 + x1) / 2, 3.25, zE]);
-      // interior: tatami floor and back wall
-      b.add(boxB(x1 - x0, 0.04, 8.6), '#a89a5c', [(x0 + x1) / 2, 0.66, -4.4]);
-      for (let x = x0; x < x1; x += 1.8) b.add(boxB(0.04, 0.045, 8.6), '#5a4c2c', [x, 0.66, -4.4]);
-      b.add(boxB(x1 - x0, 2.6, 0.2), '#d8cdb4', [(x0 + x1) / 2, 0.66, z0 + 0.2]);
-      // fusuma painting hint on the back wall: gold panels
-      for (let x = x0 + 1; x < x1 - 1; x += 2) b.add(boxB(1.8, 1.8, 0.05), '#b8984e', [x + 1, 0.9, z0 + 0.32]);
+      // interior: three rooms of tatami behind the shoji, closed on all sides, under a board ceiling
+      b.add(boxB(x1 - x0, 0.04, 8.6), '#b2a676', [(x0 + x1) / 2, 0.66, -4.4]);
+      for (let r = 0; r * 0.9 < 8.6 - 0.01; r++) { // staggered mats with dark cloth borders (heri)
+        const zr = -0.1 - r * 0.9; b.add(boxB(x1 - x0, 0.045, 0.045), '#3a3424', [(x0 + x1) / 2, 0.66, zr]);
+        for (let x = x0 + (r % 2 ? 0.9 : 1.8); x < x1 - 0.1; x += 1.8) b.add(boxB(0.045, 0.045, 0.9), '#3a3424', [x, 0.66, zr - 0.45]);
+      }
+      b.add(boxB(x1 - x0 + 0.2, 2.66, 0.2), '#d8cdb4', [(x0 + x1) / 2, 0.66, z0 + 0.2]);
+      for (const x of [x0, x1]) { // end walls: plaster between posts, with a tie beam band
+        b.add(boxB(0.2, 2.66, zE - z0), '#d8cdb4', [x, 0.66, (z0 + zE) / 2]);
+        for (const z of [z0 + 0.2, -6, -3, zE]) b.add(boxB(0.24, 2.66, 0.2), COL.woodDark, [x, 0.66, z]);
+        b.add(boxB(0.26, 0.14, zE - z0), COL.woodDark, [x, 2.6, (z0 + zE) / 2]);
+      }
+      // frieze board above the wall line, closing the roof space off from the veranda, and gable boards at both ends
+      b.add(boxB(x1 - x0 + 4.4, 1.9, 0.08), '#4a3828', [(x0 + x1) / 2, 3.28, zE + 0.02]);
+      for (const x of [x0, x1]) b.add(boxB(0.08, 2.4, 13), '#4a3828', [x, 3.28, -3.6]);
+      // the ceiling: dark boards on thin battens
+      b.add(boxB(x1 - x0, 0.05, zE - z0), '#6a5238', [(x0 + x1) / 2, 3.3, (z0 + zE) / 2]);
+      for (let z = z0 + 0.6; z < zE; z += 0.6) b.add(boxB(x1 - x0, 0.05, 0.05), '#3e2e20', [(x0 + x1) / 2, 3.25, z]);
+      // fusuma partitions between the rooms, transom band above
+      for (const x of [-1, 11]) {
+        b.add(boxB(0.12, 2.5, zE - z0 - 0.4), '#e2d8c2', [x, 0.66, (z0 + zE) / 2 - 0.1]);
+        for (const z of [-7.6, -5.4, -3.2, -1.0]) b.add(boxB(0.14, 0.07, 0.07), '#2e2418', [x, 1.6, z]); // pulls
+        b.add(boxB(0.18, 0.16, zE - z0), COL.woodDark, [x, 3.16, (z0 + zE) / 2]);
+      }
+      // back wall: gold fusuma panels; in the middle room a tokonoma alcove with a hanging scroll
+      for (let x = x0 + 1; x < x1 - 1; x += 2) { if (Math.abs(x + 1 - 5) < 2) continue; b.add(boxB(1.8, 1.8, 0.05), '#b8984e', [x + 1, 0.9, z0 + 0.32]); }
+      b.add(boxB(3.6, 0.18, 0.9), '#4a3424', [5, 0.66, z0 + 0.75]); // tokonoma dais
+      b.add(boxB(0.62, 1.5, 0.03), '#e8e0cc', [5, 1.25, z0 + 0.33]); b.add(boxB(0.5, 1.0, 0.035), '#6a6a5a', [5, 1.5, z0 + 0.33]); // scroll
+      b.add(cylB(0.12, 0.09, 0.3, 10), '#3a4a5a', [5.9, 0.84, z0 + 0.7]); // vase
+      // a low table and a few cushions in the middle room
+      b.add(boxB(1.6, 0.06, 0.9), '#3a2618', [5, 0.98, -4.2]); for (const [dx, dz] of [[-0.7, -0.35], [0.7, -0.35], [-0.7, 0.35], [0.7, 0.35]]) b.add(boxB(0.06, 0.32, 0.06), '#3a2618', [5 + dx, 0.66, -4.2 + dz]);
+      for (const [cx, cz] of [[4.4, -3.2], [5.6, -3.2], [5, -5.3]]) b.add(boxB(0.62, 0.08, 0.62), '#7a2e28', [cx, 0.68, cz]);
       roofInto(b, { x: (x0 + x1) / 2, y: 3.45, z: -3.6, w: x1 - x0, d: 11, pitch: 0.42, over: 2.2, thick: 0.25, color: '#3a3e42' });
       // underside of the eave: board soffit, rafters (taruki) and a fascia board
       {
@@ -89,8 +118,9 @@ export default {
       const st = shojiTex(4, 6, true);
       const sm = stdMat({ map: st, vertexColors: false, roughness: 0.9, side: THREE.DoubleSide, emissive: new THREE.Color('#ffd9a0'), emissiveMap: st, emissiveIntensity: 0.25 });
       const panels = [];
-      for (let x = x0 + 1; x < x1; x += 2) { if (R.chance(0.35)) continue; const o = R.chance(0.5) ? 0.9 : 0; panels.push({ x: x - 0.5 + o, y: 0.66, z: zE - 0.05, ry: 0, s: 1 }); panels.push({ x: x + 0.5, y: 0.66, z: zE - 0.12, ry: 0, s: 1 }); }
-      const pg = new THREE.PlaneGeometry(1.0, 2.5); pg.translate(0, 1.25, 0);
+      // every bay between two posts has two panels on two tracks; open bays have one slid behind the other
+      for (let x = x0 + 1; x < x1; x += 2) { const o = Math.abs(x - 5) < 1.2 || R.chance(0.3) ? 0.98 : 0; panels.push({ x: x - 0.5 + o, y: 0.68, z: zE - 0.04, ry: 0, s: 1 }); panels.push({ x: x + 0.5, y: 0.68, z: zE - 0.13, ry: 0, s: 1 }); }
+      const pg = new THREE.PlaneGeometry(0.98, 2.42); pg.translate(0, 1.21, 0);
       root.add(instanced(pg, sm, panels, { shadow: true }));
     }
 
