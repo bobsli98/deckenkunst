@@ -59,6 +59,7 @@ export class Post {
           c = vec3(texture2D(tScene, vUv - o).r, texture2D(tScene, vUv).g, texture2D(tScene, vUv + o).b);
         } else c = texture2D(tScene, vUv).rgb;
         if (any(isnan(c)) || any(isinf(c))) c = vec3(0.0);
+        if (aoK > 8.0) { gl_FragColor = vec4(vec3(texture2D(tAO, vUv).r), 1.0); return; } // ?ao=9 shows the occlusion buffer
         if (aoK > 0.0) { float o = texture2D(tAO, vUv).r; c *= mix(1.0, o, aoK * (1.0 - smoothstep(0.2, 1.2, dot(c, vec3(0.2126, 0.7152, 0.0722))))); } // lamps and neon stay lit
         vec3 b = texture2D(tBloom, vUv).rgb;
         c += b * bloom + texture2D(tRays, vUv).rgb * rays;
@@ -85,13 +86,17 @@ export class Post {
     this.mAO = mk(`
       uniform sampler2D tDepth; uniform mat4 projInv; uniform vec2 px, rScale; uniform float radius, strength, maxDist;
       vec3 vpos(vec2 uv, float d) { vec4 p = projInv * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); return p.xyz / p.w; }
-      vec3 vpos(vec2 uv) { return vpos(uv, texture2D(tDepth, uv).r); }
+      // always reconstruct at full-resolution texel centres: a half-res pixel centre sits on a texel border, and rounding
+      // there can pick the same texel for a point and its neighbour (degenerate normals, lines across flat floors and water)
+      vec2 snap(vec2 uv) { return (floor(uv / px) + 0.5) * px; }
+      vec3 vpos(vec2 uv) { uv = snap(uv); return vpos(uv, texture2D(tDepth, uv).r); }
       void main() {
-        float d = texture2D(tDepth, vUv).r;
+        vec2 uv0 = snap(vUv);
+        float d = texture2D(tDepth, uv0).r;
         if (d >= 0.99999) { gl_FragColor = vec4(1.0, 1e4, 0.0, 1.0); return; }
-        vec3 p = vpos(vUv, d);
+        vec3 p = vpos(uv0, d);
         // normal from the flatter of the two neighbours on each axis (no halos across silhouettes)
-        vec3 l = vpos(vUv - vec2(px.x, 0.0)), r = vpos(vUv + vec2(px.x, 0.0)), b = vpos(vUv - vec2(0.0, px.y)), t = vpos(vUv + vec2(0.0, px.y));
+        vec3 l = vpos(uv0 - vec2(px.x, 0.0)), r = vpos(uv0 + vec2(px.x, 0.0)), b = vpos(uv0 - vec2(0.0, px.y)), t = vpos(uv0 + vec2(0.0, px.y));
         vec3 dx = abs(r.z - p.z) < abs(p.z - l.z) ? r - p : p - l, dy = abs(t.z - p.z) < abs(p.z - b.z) ? t - p : p - b;
         vec3 n = normalize(cross(dx, dy));
         float z = -p.z, fade = 1.0 - smoothstep(maxDist * 0.55, maxDist, z);
@@ -101,12 +106,13 @@ export class Post {
         float sum = 0.0, r2 = radius * radius;
         for (int i = 0; i < 12; i++) {
           float fi = (float(i) + 0.5) / 12.0, a = ang + float(i) * 2.39996;
-          vec2 uv = vUv + vec2(cos(a), sin(a)) * rs * fi;
+          vec2 uv = uv0 + vec2(cos(a), sin(a)) * rs * fi;
           vec3 v = vpos(uv) - p; float vv = dot(v, v);
-          float c = max(dot(v, n) - 0.002 * z - 0.03 * radius, 0.0) / (vv + 0.02 * r2);
+          // angle bias: near-coplanar samples (depth quantisation on long flat floors and water) never occlude
+          float c = max(dot(v, n) * inversesqrt(vv + 1e-6) - 0.25, 0.0) / (1.0 + vv / r2);
           sum += c * (1.0 - smoothstep(r2, r2 * 4.0, vv));
         }
-        float ao = clamp(1.0 - strength * radius * sum / 12.0, 0.0, 1.0);
+        float ao = clamp(1.0 - strength * sum / 12.0 * 1.6, 0.0, 1.0);
         gl_FragColor = vec4(mix(1.0, ao, fade), z, 0.0, 1.0);
       }`, { tDepth: { value: null }, projInv: { value: new THREE.Matrix4() }, px: { value: new THREE.Vector2() }, rScale: { value: new THREE.Vector2() }, radius: { value: 0.7 }, strength: { value: 1.2 }, maxDist: { value: 80 } });
     this.mAOBlur = mk(`
@@ -168,7 +174,7 @@ export class Post {
     this.dispose();
     const opt = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false };
     this.main = new THREE.WebGLRenderTarget(w, h, { ...opt, depthBuffer: true, samples: this.samples });
-    this.main.depthTexture = new THREE.DepthTexture(w, h); this.main.depthTexture.type = THREE.UnsignedIntType;
+    this.main.depthTexture = new THREE.DepthTexture(w, h); this.main.depthTexture.type = THREE.FloatType;
     const ao = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false };
     this.aoA = new THREE.WebGLRenderTarget(w >> 1, h >> 1, ao); this.aoB = new THREE.WebGLRenderTarget(w >> 1, h >> 1, ao);
     let mw = w >> 1, mh = h >> 1;

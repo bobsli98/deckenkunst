@@ -79,7 +79,7 @@ class Scape {
     // footsteps
     if (d.steps && info.speed > 0.15) {
       this.stepAcc += dt * (1.55 + info.speed * 0.25) * clamp(info.speed / 1.0, 0.4, 1.2);
-      if (this.stepAcc >= 1) { this.stepAcc -= 1; d.steps(this); }
+      if (this.stepAcc >= 1) { this.stepAcc -= 1; d.steps(this, info); }
     }
   }
   // ---- building blocks ----
@@ -208,7 +208,125 @@ function step(S, kind) {
   if (kind === 'floor') { S.burst(140, 1, 0.08, 0.04, p, t, 'lowpass'); }
 }
 
+// black kite (tonbi) circling high up: a long whistled "piiii" falling into a trill "hyororo"
+function tonbi(S, pan = rr(-0.6, 0.6), vol = 0.035) {
+  const ac = S.ac, t = ac.currentTime;
+  S.tone(2300, 2550, 0.7, vol, 'sine', pan, t, 0.12);
+  const o = ac.createOscillator(), g = ac.createGain(), l = ac.createOscillator(), lg = ac.createGain();
+  o.frequency.setValueAtTime(2450, t + 0.8); o.frequency.exponentialRampToValueAtTime(1500, t + 2.0);
+  l.frequency.value = 11; lg.gain.value = 180; l.connect(lg); lg.connect(o.frequency);
+  S.env(g, t + 0.8, 0.03, vol * 0.85, 1.2, 0.1);
+  o.connect(g); S.panTo(g, pan); o.start(t + 0.8); l.start(t + 0.8); o.stop(t + 2.2); l.stop(t + 2.2);
+}
+// a duck: two or three nasal quacks
+function quack(S, pan = rr(-0.7, 0.7), vol = 0.03) {
+  const ac = S.ac, t = ac.currentTime, n = 1 + Math.floor(R() * 3);
+  for (let i = 0; i < n; i++) {
+    const tt = t + i * rr(0.18, 0.3), o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(rr(330, 380), tt); o.frequency.linearRampToValueAtTime(rr(260, 300), tt + 0.14);
+    f.type = 'bandpass'; f.frequency.value = 1150; f.Q.value = 2.5; S.env(g, tt, 0.01, vol, 0.14);
+    o.connect(f); f.connect(g); S.panTo(g, pan); o.start(tt); o.stop(tt + 0.2);
+  }
+}
+
 const SCAPES = {
+  // ---------- 0: Lake at dawn, Fuji mirrored ----------
+  fuji: {
+    hall: 0.45, gain: 3.6,
+    init(S) {
+      S.lap = S.noise('pink', 'bandpass', 520, 0.8, 0.0);
+      S.lap2 = S.noise('white', 'bandpass', 1800, 0.6, 0.0, 0.3);
+      S.air = S.noise('pink', 'lowpass', 300, 0.5, 0.02);
+    },
+    update(S, dt, info) {
+      const ac = S.ac, near = info.near?.water ?? 0.5, w = Math.max(0, Math.sin(S.t * 0.9) * Math.sin(S.t * 0.37 + 1));
+      S.lap.g.gain.setTargetAtTime((0.006 + near * 0.02) * (0.5 + w), ac.currentTime, 0.25);
+      S.lap2.g.gain.setTargetAtTime((0.002 + near * 0.006) * (0.4 + w), ac.currentTime, 0.25);
+    },
+    events: {
+      plip: { every: [0.6, 2.4], fn: (S, info) => { const t = S.ac.currentTime, v = 0.01 + (info.near?.water ?? 0.5) * 0.03, p = rr(-0.7, 0.7); S.burst(rr(250, 420), 1.2, rr(0.12, 0.25), v, p, t, 'lowpass', 'pink', 0.03); if (R() < 0.4) S.tone(rr(700, 1100), rr(1300, 1900), 0.05, v * 0.4, 'sine', p, t + 0.05, 0.004); } },
+      tonbi: { every: [18, 35], first: [5, 10], fn: (S) => tonbi(S) },
+      birds: { every: [4, 11], fn: (S) => S.chirp(undefined, 0.025) },
+      shijukara: { every: [20, 40], fn: (S) => S.shijukara(undefined, 0.022) },
+      quack: { every: [9, 20], first: [12, 20], fn: (S) => quack(S) },
+      crow: { every: [30, 60], fn: (S) => S.crow(undefined, 0.02) },
+      oar: { every: [1.75, 1.85], when: (S, info) => (info.near?.rower || 0) > 0.05, fn: (S, info) => { const t = S.ac.currentTime, v = 0.03 * info.near.rower; S.burst(900, 0.8, 0.35, v, -0.5, t, 'bandpass', 'white', 0.04); S.knock(150, v * 0.5, -0.5, t + 0.05, 0.08); } },
+      creak: { every: [5, 11], when: (S, info) => !!info.wood, fn: (S) => S.tone(rr(180, 260), rr(220, 300), rr(0.3, 0.6), 0.006, 'sawtooth', rr(-0.3, 0.3), undefined, 0.15) },
+      bell: { every: [80, 120], first: [25, 40], fn: (S) => S.bell(rr(64, 70), 0.035, 16, rr(-0.6, 0.6), [[1, 1], [2.02, 0.5], [2.98, 0.3], [4.1, 0.25], [5.4, 0.12]], undefined, 0.45) },
+    },
+    steps: (S, info) => step(S, info.wood ? 'wood' : 'gravel'),
+  },
+  // ---------- Cherry-blossom canal, spring morning ----------
+  sakura: {
+    hall: 0.3, gain: 3.0,
+    init(S) {
+      const A = S.A;
+      S.flow = S.noise('pink', 'bandpass', 650, 0.7, 0.0);
+      S.flow2 = S.noise('white', 'bandpass', 2400, 0.5, 0.0, 0.25);
+      S.wind = S.noise('pink', 'lowpass', 420, 0.5, 0.02);
+      S.leaves = S.noise('pink', 'bandpass', 3400, 0.6, 0.004, -0.3);
+      S.crowdFar = S.loop(A.buf('crowd2', (ac) => crowdBuffer(ac, { voices: 14, seed: 8, sec: 17 })), 0.0, { filter: 'lowpass', freq: 1500 });
+      S.crowdNear = S.loop(A.buf('crowd1', (ac) => crowdBuffer(ac, { voices: 10, seed: 3 })), 0.0, { filter: 'lowpass', freq: 3200 });
+      S.rumble = S.noise('brown', 'lowpass', 160, 0.7, 0.0);
+      S.rail = S.noise('white', 'bandpass', 1300, 1.2, 0.0);
+    },
+    update(S, dt, info) {
+      const ac = S.ac, n = info.near || {}, g = 0.5 + 0.5 * Math.sin(S.t * 0.11) * Math.sin(S.t * 0.047 + 2), now = ac.currentTime;
+      S.gust = g;
+      S.flow.g.gain.setTargetAtTime(0.012 + 0.004 * Math.sin(S.t * 0.7), now, 0.4);
+      S.flow2.g.gain.setTargetAtTime(0.003, now, 0.4);
+      S.wind.g.gain.setTargetAtTime(0.012 + g * 0.03, now, 0.5);
+      S.leaves.g.gain.setTargetAtTime(0.002 + g * 0.012, now, 0.4);
+      S.crowdFar.g.gain.setTargetAtTime(0.018 + 0.01 * (n.stall || 0), now, 0.8);
+      S.crowdNear.g.gain.setTargetAtTime(0.09 * (n.picnic || 0) ** 1.5, now, 0.6);
+      const tr = n.train || 0;
+      S.rumble.g.gain.setTargetAtTime(tr * 0.05, now, 0.6);
+      S.rail.g.gain.setTargetAtTime(tr * 0.012, now, 0.4);
+    },
+    events: {
+      uguisu: { every: [12, 26], first: [3, 7], fn: (S) => S.uguisu() },
+      hiyodori: { every: [14, 30], fn: (S) => S.hiyodori(undefined, 0.03) },
+      sparrows: { every: [1.5, 5], fn: (S) => { const t = S.ac.currentTime, p = rr(-0.8, 0.8), n = 2 + Math.floor(R() * 4); for (let i = 0; i < n; i++) S.tone(rr(3800, 4600), rr(3000, 3600), 0.05, 0.012, 'sine', p, t + i * rr(0.09, 0.16), 0.005); } },
+      shijukara: { every: [18, 36], fn: (S) => S.shijukara(undefined, 0.022) },
+      crow: { every: [35, 70], first: [40, 60], fn: (S) => S.crow(undefined, 0.02) },
+      laugh: { every: [3, 7], when: (S, info) => (info.near?.picnic || 0) > 0.3, fn: (S, info) => { const t = S.ac.currentTime, v = 0.03 * info.near.picnic, p = rr(-0.5, 0.2), f = rr(380, 620), n = 3 + Math.floor(R() * 4); for (let i = 0; i < n; i++) { const tt = t + i * rr(0.12, 0.17); S.tone(f * rr(1.0, 1.08), f * 0.9, 0.09, v, 'triangle', p, tt, 0.01); S.burst(f * 3, 2, 0.08, v * 0.25, p, tt, 'bandpass'); } } },
+      cheers: { every: [25, 45], first: [8, 14], when: (S, info) => (info.near?.picnic || 0) > 0.4, fn: (S, info) => { const t = S.ac.currentTime; for (let i = 0; i < 4; i++) S.bell(rr(1800, 2600), 0.012 * info.near.picnic, 0.25, rr(-0.4, 0.2), [[1, 1], [2.4, 0.4]], t + i * rr(0.02, 0.06), 3); } },
+      bicycle: { every: [40, 80], first: [20, 35], fn: (S) => { const t = S.ac.currentTime, p = rr(-0.6, 0.6); S.bell(rr(2900, 3100), 0.02, 0.7, p, [[1, 1], [1.52, 0.5], [2.7, 0.3]], t, 6); S.bell(rr(2900, 3100), 0.016, 0.7, p, [[1, 1], [1.52, 0.5], [2.7, 0.3]], t + 0.18, 6); } },
+      clack: { every: [0.55, 0.75], when: (S, info) => (info.near?.train || 0) > 0.1, fn: (S, info) => { const t = S.ac.currentTime, v = 0.03 * info.near.train; S.knock(rr(90, 110), v, 0, t, 0.08); S.knock(rr(90, 110), v * 0.8, 0, t + 0.12, 0.08); } },
+      plip: { every: [2, 6], fn: (S) => { const t = S.ac.currentTime, p = rr(-0.6, 0.6); S.burst(rr(300, 500), 1.2, rr(0.1, 0.2), 0.012, p, t, 'lowpass', 'pink', 0.02); } },
+      quack: { every: [20, 40], first: [10, 20], fn: (S) => quack(S, undefined, 0.022) },
+      bell: { every: [70, 110], first: [45, 60], fn: (S) => S.bell(rr(70, 78), 0.03, 14, rr(-0.6, 0.6), [[1, 1], [2.02, 0.5], [2.98, 0.3], [4.1, 0.25], [5.4, 0.12]], undefined, 0.45) },
+    },
+    steps: (S, info) => step(S, info.wood ? 'wood' : 'stone'),
+  },
+  // ---------- Snowy onsen at night ----------
+  onsen: {
+    hall: 0.5, gain: 3.2,
+    init(S) {
+      S.pour = S.noise('white', 'bandpass', 1500, 0.6, 0.0, 0.3);
+      S.pour2 = S.noise('pink', 'bandpass', 420, 0.8, 0.0, 0.3);
+      S.wind = S.noise('pink', 'lowpass', 280, 0.5, 0.02);
+      S.river = S.noise('pink', 'bandpass', 900, 0.4, 0.006, -0.2);
+    },
+    update(S, dt, info) {
+      const ac = S.ac, n = info.near || {}, b = n.bath || 0, now = ac.currentTime, w = 0.5 + 0.5 * Math.sin(S.t * 0.07) * Math.sin(S.t * 0.031 + 1);
+      S.pour.g.gain.setTargetAtTime(0.003 + b * b * 0.03 * (0.9 + 0.1 * Math.sin(S.t * 3.1)), now, 0.3);
+      S.pour2.g.gain.setTargetAtTime(0.002 + b * b * 0.025, now, 0.3);
+      S.wind.g.gain.setTargetAtTime(0.01 + w * 0.03, now, 0.8);
+      S.river.g.gain.setTargetAtTime(0.004 + b * 0.008, now, 1);
+    },
+    events: {
+      owl: { every: [22, 40], first: [6, 12], fn: (S) => { const t = S.ac.currentTime, p = rr(-0.8, 0.8); S.tone(380, 360, 0.35, 0.03, 'sine', p, t, 0.08); S.tone(400, 380, 0.25, 0.02, 'sine', p, t + 0.7, 0.06); S.tone(390, 360, 0.6, 0.03, 'sine', p, t + 1.15, 0.12); } },
+      slide: { every: [25, 55], first: [15, 30], fn: (S) => { const t = S.ac.currentTime, p = rr(-0.7, 0.7); S.burst(900, 0.6, 0.6, 0.012, p, t, 'bandpass', 'pink', 0.25); S.burst(120, 0.7, 0.35, 0.05, p, t + 0.55, 'lowpass', 'brown', 0.02); } },
+      drip: { every: [1, 3], when: (S, info) => (info.near?.bath || 0) > 0.3, fn: (S, info) => { const t = S.ac.currentTime, v = 0.012 * info.near.bath; S.tone(rr(900, 1500), rr(1600, 2400), 0.05, v, 'sine', rr(-0.6, 0.6), t, 0.004); } },
+      splash: { every: [14, 26], when: (S, info) => (info.near?.bath || 0) > 0.5, fn: (S, info) => { const t = S.ac.currentTime; for (let i = 0; i < 3; i++) S.burst(rr(600, 1200), 0.8, rr(0.2, 0.4), 0.012 * info.near.bath, 0.3, t + i * rr(0.15, 0.3), 'bandpass', 'white', 0.03); } },
+      creak: { every: [4, 9], when: (S, info) => !!info.wood, fn: (S) => S.tone(rr(160, 240), rr(200, 280), rr(0.3, 0.6), 0.006, 'sawtooth', rr(-0.3, 0.3), undefined, 0.15) },
+      chime: { every: [18, 32], when: (S, info) => (info.near?.inn || 0) > 0.2, fn: (S, info) => { const t = S.ac.currentTime; for (let i = 0; i < 3; i++) S.bell(rr(1900, 2300), 0.01 * info.near.inn, 2.2, -0.5, [[1, 1], [2.76, 0.4]], t + i * rr(0.25, 0.6), 4); } },
+      geta: { every: [30, 60], first: [10, 20], fn: (S) => { const t = S.ac.currentTime, p = rr(-0.7, 0.7); for (let i = 0; i < 6; i++) S.knock(rr(600, 750), 0.012 * (1 - i / 8), p, t + i * 0.42, 0.06); } },
+      bell: { every: [55, 80], first: [30, 40], fn: (S) => S.bell(rr(56, 62), 0.04, 18, rr(-0.5, 0.5), [[1, 1], [2.02, 0.5], [2.98, 0.3], [4.1, 0.25], [5.4, 0.12]], undefined, 0.6) },
+    },
+    steps: (S, info) => { if (info.wood) return step(S, 'wood'); const t = S.ac.currentTime, p = rr(-0.15, 0.15); S.burst(rr(1800, 2600), 1.5, 0.12, 0.016, p, t, 'bandpass', 'white', 0.04); S.burst(260, 1, 0.1, 0.03, p, t, 'lowpass', 'pink', 0.02); },
+  },
   // ---------- 1: Torii path on the mountain, morning ----------
   torii: {
     hall: 0.35, gain: 2.4,
@@ -288,7 +406,7 @@ const SCAPES = {
       koi: { every: [8, 16], fn: (S) => { const t = S.ac.currentTime; S.burst(700, 1, 0.15, 0.015, rr(-0.5, 0.5), t, 'bandpass', 'white', 0.01); S.tone(900, 1500, 0.08, 0.008, 'sine', 0, t + 0.02, 0.005); } },
       bell: { every: [60, 90], first: [30, 50], fn: (S) => S.bell(rr(80, 90), 0.08, 12, 0.6, undefined, undefined, 0.6) },
     },
-    steps: (S, info) => step(S, S.state.wood ? 'wood' : 'gravel'),
+    steps: (S, info) => step(S, info.wood ? 'wood' : 'gravel'),
   },
   // ---------- 4: Local train at dusk ----------
   train: {

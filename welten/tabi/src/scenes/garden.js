@@ -114,7 +114,7 @@ export default {
       const tex = toTex(c, { aniso: 8 });
       const bump = toTex(c, { srgb: false, aniso: 8 });
       const gm = stdMat({ map: tex, bumpMap: bump, bumpScale: 1.0, vertexColors: false, roughness: 0.95, detail: 0.25, detailScale: 9 });
-      const gg = new THREE.PlaneGeometry(W, D); gg.rotateX(-Math.PI / 2);
+      const gg = new THREE.PlaneGeometry(W, D, 32, 14); gg.rotateX(-Math.PI / 2);
       const gravel = new THREE.Mesh(gg, gm); gravel.position.set((X0 + X1) / 2, 0.02, (Z0 + Z1) / 2); gravel.receiveShadow = true; root.add(gravel);
       // the rocks with moss collars
       const rb = new Builder(), mb = new Builder();
@@ -345,7 +345,7 @@ export default {
 
     // ---------- water, koi, floating leaves ----------
     const waterMat = stdMat({ vertexColors: false, color: '#2c463c', roughness: 0.08, refl: 0.95, reflRough: 0.012, transparent: true, waterAlpha: 0.7, reflBase: 0.62 });
-    const water = new THREE.Mesh(new THREE.PlaneGeometry(40, 34).rotateX(-Math.PI / 2), waterMat);
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(40, 34, 20, 17).rotateX(-Math.PI / 2), waterMat);
     water.position.set(-31, WATER_Y, 9); water.userData.mirror = true; water.renderOrder = 2; root.add(water);
     const koiG = (() => {
       const b = new Builder();

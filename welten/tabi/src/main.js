@@ -6,6 +6,9 @@ import { U } from './mats.js';
 import { Audio } from './audio.js';
 import { Hud } from './hud.js';
 import { clamp, rng, disposeTree } from './util.js';
+import fuji from './scenes/fuji.js';
+import sakura from './scenes/sakura.js';
+import onsen from './scenes/onsen.js';
 import torii from './scenes/torii.js';
 import bamboo from './scenes/bamboo.js';
 import garden from './scenes/garden.js';
@@ -13,7 +16,7 @@ import train from './scenes/train.js';
 import alley from './scenes/alley.js';
 import neon from './scenes/neon.js';
 
-const SCENES = [torii, bamboo, garden, train, alley, neon];
+const SCENES = [fuji, torii, sakura, bamboo, garden, train, alley, neon, onsen];
 const qs = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
 window.addEventListener('error', (e) => { $('err').textContent += (e.message || e) + '\n'; });
@@ -249,7 +252,7 @@ window.addEventListener('keydown', (e) => {
   if (!started) { if (k === 'enter' || k === ' ') { e.preventDefault(); begin(); } return; }
   if (k === 'arrowright' || k === 'n') go(si + 1);
   else if (k === 'arrowleft') go(si - 1);
-  else if (k >= '1' && k <= '6') go(+k - 1);
+  else if (k >= '1' && k <= '9' && +k <= SCENES.length) go(+k - 1);
   else if (k === ' ') { paused = !paused; toast(paused ? 'Pause' : 'weiter'); e.preventDefault(); }
   else if (k === 'm') { audio.setMuted(!audio.muted); localStorage.setItem('tabi.mute', audio.muted ? '1' : '0'); toast(audio.muted ? 'Ton aus' : 'Ton an'); }
   else if (k === '+' || k === '=' || k === '-' || k === 'arrowup' || k === 'arrowdown') {
@@ -272,6 +275,7 @@ window.addEventListener('keydown', (e) => {
 let curT; window.addEventListener('mousemove', () => { document.body.classList.remove('playing'); clearTimeout(curT); curT = setTimeout(() => started && document.body.classList.add('playing'), 2000); });
 
 // test hooks
+window.__root = () => cur && cur.root;
 window.__set = (o) => {
   if (o.scene !== undefined && o.scene !== si) { si = o.scene; build(si); }
   if (o.t !== undefined) t = o.t;

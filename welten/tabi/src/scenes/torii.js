@@ -50,7 +50,7 @@ export default {
     const ground = new THREE.Mesh(tg, stdMat({ detail: 0.5, detailScale: 0.7, roughness: 1 }));
     ground.receiveShadow = true; root.add(ground);
     // valley floor far below
-    const vf = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000).rotateX(-Math.PI / 2), stdMat({ vertexColors: false, color: '#4e5a44', detail: 0.4, detailScale: 0.02 }));
+    const vf = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000, 60, 60).rotateX(-Math.PI / 2), stdMat({ vertexColors: false, color: '#4e5a44', detail: 0.4, detailScale: 0.02 }));
     vf.position.set(0, valleyY - 0.5, -600); root.add(vf);
 
     // paved path ribbon

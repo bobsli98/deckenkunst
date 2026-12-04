@@ -1,17 +1,19 @@
 # 旅 Tabi – eine Reise durch Japan
 
-Eine automatische Kamerafahrt durch sechs japanische Orte, gedacht für den Fernseher: einmal starten, dann läuft alles von selbst
+Eine automatische Kamerafahrt durch neun japanische Orte, gedacht für den Fernseher: einmal starten, dann läuft alles von selbst
 in einer Endlosschleife. Man muss nichts bedienen. Zu hören sind nur Umgebungsgeräusche, also passt eine eigene Playlist dazu.
 
 | # | Ort | Tageszeit | Was zu sehen und zu hören ist |
 |---|-----|-----------|-------------------------------|
-| 1 | 千本鳥居 Tausend Tore | Morgen | Der Weg durch Tunnel aus roten Torii den Berg hinauf, Fuchsschrein mit Laternen, Zedern und Kirschblüten, oben durch ein letztes Tor der Blick über die Stadt auf eine Pagode. Vögel, Krähen, Wind. |
-| 2 | 竹林の小径 Bambuswald | Mittag | Ein Pfad zwischen tausenden Bambusrohren und Reisigzäunen, Rikscha, Laternen, kleiner Schrein, Blick hinauf ins Blätterdach, am Ende ein Strohdachtor. Knarzender Bambus, Rauschen. |
-| 3 | 庭園 Garten | Herbstnachmittag | Sitzen unter dem Vordach eines Tempels vor dem Kiesgarten, über der Lehmmauer eine Pagode, Ahorn und Ginkgo, Shishi-odoshi am Bambuszaun, Koi im Teich, rote Bogenbrücke. Wasser, Klacken des Bambus, Grillen. |
-| 4 | 各駅停車 Regionalzug | Sonnenuntergang | Im Zug an Reisfeldern, Dörfern, Bahnübergängen und dem Meer vorbei, Fuji im Abendrot, Halt am kleinen Bahnhof 夕凪 mit Blumenkästen. Rattern, Bahnübergangsglocken, Bahnhofsmelodie. |
-| 5 | 思い出横丁 Izakaya-Gasse | Abend | Eine enge Gasse voller Lampions, Noren und Yakitori-Rauch, Gäste an den Tresen, bis zu den Bars unter der Bahnbrücke. Stimmengewirr, Lachen, Brutzeln, Gläser, Züge oben. |
-| 6 | 夢見通り Neon im Regen | Nacht | Eine Neonstrasse im Regen, Konbini, Automaten, Leute mit Schirmen, die an der Ampel warten, Taxis, Riesenbildschirme, alles gespiegelt im nassen Asphalt. Regen auf Schirmen, Ampelsignal, Stimmen, Donner. |
-
+| 1 | 逆さ富士 Fuji im Spiegel | Morgendämmerung | Am Ufer eines stillen Sees, der Fuji rosa im ersten Licht und gespiegelt im Wasser, Nebel, ein rotes Torii im Flachwasser, Pagode auf der Landzunge, Fotograf mit Stativ, Angler am Steg, ein Ruderboot, Enten. Wellenschlag, Milan, Enten, ferne Glocke. |
+| 2 | 千本鳥居 Tausend Tore | Morgen | Der Weg durch Tunnel aus roten Torii den Berg hinauf, Fuchsschrein mit Laternen, Zedern und Kirschblüten, oben durch ein letztes Tor der Blick über die Stadt auf eine Pagode. Vögel, Krähen, Wind. |
+| 3 | 花筏 Blütenflöße | Frühlingsmorgen | Ein Kanal mit Steinmauern unter einem Tunnel aus blühenden Kirschbäumen, Lampionketten, Blütenblätter fallen und treiben als Flösse auf dem Wasser, Hanami-Picknick auf blauer Plane, Dango-Stand, über die rote Holzbrücke, hinten fährt ein Zug übers Viadukt. Japanbuschsänger, Spatzen, Stimmen und Lachen, Fahrradklingel. |
+| 4 | 竹林の小径 Bambuswald | Mittag | Ein Pfad zwischen tausenden Bambusrohren und Reisigzäunen, Rikscha, Laternen, kleiner Schrein, Blick hinauf ins Blätterdach, am Ende ein Strohdachtor. Knarzender Bambus, Rauschen. |
+| 5 | 庭園 Garten | Herbstnachmittag | Sitzen unter dem Vordach eines Tempels vor dem Kiesgarten, über der Lehmmauer eine Pagode, Ahorn und Ginkgo, Shishi-odoshi am Bambuszaun, Koi im Teich, rote Bogenbrücke. Wasser, Klacken des Bambus, Grillen. |
+| 6 | 各駅停車 Regionalzug | Sonnenuntergang | Im Zug an Reisfeldern, Dörfern, Bahnübergängen und dem Meer vorbei, Fuji im Abendrot, Halt am kleinen Bahnhof 夕凪 mit Blumenkästen. Rattern, Bahnübergangsglocken, Bahnhofsmelodie. |
+| 7 | 思い出横丁 Izakaya-Gasse | Abend | Eine enge Gasse voller Lampions, Noren und Yakitori-Rauch, Gäste an den Tresen, bis zu den Bars unter der Bahnbrücke. Stimmengewirr, Lachen, Brutzeln, Gläser, Züge oben. |
+| 8 | 夢見通り Neon im Regen | Nacht | Eine Neonstrasse im Regen, Konbini, Automaten, Leute mit Schirmen, die an der Ampel warten, Taxis, Riesenbildschirme, alles gespiegelt im nassen Asphalt. Regen auf Schirmen, Ampelsignal, Stimmen, Donner. |
+| 9 | 雪見風呂 Bad im Schnee | Winternacht | Ein Bergonsen im Schneefall: verschneite Steinlaternen, leuchtende Shoji, die Wirtin verbeugt sich am Eingang, ein überdachter Holzgang führt zum dampfenden Felsenbad mit zwei Badegästen, zum Schluss Mond über dem Tal mit den Lichtern eines Dorfes. Plätscherndes Wasser, Eule, rutschender Schnee, Tempelglocke. |
 Jede Szene dauert etwa fünf Minuten. Weg und Kamera sind pro Szene fest, die Details (Häuser, Schilder, Bäume, Leute)
 werden bei jeder Runde neu erzeugt, die zweite Runde sieht also etwas anders aus.
 
@@ -21,7 +23,7 @@ werden bei jeder Runde neu erzeugt, die zweite Runde sieht also etwas anders aus
 der Mauszeiger verschwindet. Der Browser hält den Bildschirm wach, solange die Seite sichtbar ist. Sicherer ist es trotzdem, am Laptop
 Energiesparen und Bildschirmsperre auszuschalten und das Netzteil anzuschliessen.
 
-Tasten (optional): **→ / N** nächste Szene, **←** vorherige, **1–6** Szene direkt, **Leertaste** Pause, **M** Ton, **↑ ↓** oder **+ −** Lautstärke (wird gemerkt), **F** Vollbild,
+Tasten (optional): **→ / N** nächste Szene, **←** vorherige, **1–9** Szene direkt, **Leertaste** Pause, **M** Ton, **↑ ↓** oder **+ −** Lautstärke (wird gemerkt), **F** Vollbild,
 **K** Grafikqualität (bei Ruckeln niedriger stellen), **T** Ortstitel ein/aus, **L** Leistungsanzeige ein/aus, **H** Hilfe.
 
 URL-Parameter: `?scene=3` startet bei Szene 3, `?dur=120` verkürzt jede Szene auf zwei Minuten (Kamerafahrt bleibt gleich, wird abgeschnitten),
@@ -66,7 +68,7 @@ Aufbau: `src/main.js` (Szenenwechsel, Überblendung, Titel, adaptive Auflösung)
 aus japanischen Vokal-Formanten zusammengesetzt). Werkzeuge: `tools/shots.mjs` macht Testbilder, `tools/perf.mjs` zählt Drawcalls und
 Dreiecke pro Szene, `tools/audio.mjs` rendert die Klangkulissen offline als WAV, `tools/lineup/` stellt die Figuren nebeneinander,
 `tools/hudtest.mjs` prüft die Leistungsanzeige.
-Ein Vorschauvideo entsteht in zwei Schritten: `node tools/video.mjs '[{"name":"1_torii","scene":0,"t0":100,"dur":5.2}]'` rendert Einzelbilder
+Ein Vorschauvideo entsteht in zwei Schritten: `node tools/video.mjs '[{"name":"2_torii","scene":1,"t0":100,"dur":5.2}]'` rendert Einzelbilder
 nach `shots/video/` (langsam, aber fortsetzbar), danach schneidet `python3 tools/video_compose.py` sie mit Ortstiteln, Überblendungen und den
 Klangkulissen aus `tools/audio.mjs` zu `shots/tabi_sneak_peek.mp4` (braucht ffmpeg und Pillow).
 

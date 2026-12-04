@@ -9,6 +9,9 @@ fs.mkdirSync('shots', { recursive: true });
 fs.writeFileSync('shots/_audio.html', '<!doctype html><script>' + js + '</script>');
 // per scene: info over time (approximating what the scene reports) and scripted events
 const INFO = {
+  fuji: ['(t) => ({ speed: t < 30 ? 0.8 : 0, wood: t > 30, near: { water: 0.8, rower: t > 20 && t < 40 ? 0.6 : 0 } })', []],
+  sakura: ['(t) => ({ speed: 0.8, wood: t > 50, near: { water: 0.6, picnic: t > 10 && t < 30 ? 1 : 0, stall: t > 30 && t < 40 ? 1 : 0, train: t > 40 && t < 50 ? Math.sin((t - 40) / 10 * Math.PI) : 0 } })', []],
+  onsen: ['(t) => ({ speed: t < 40 ? 0.6 : 0, wood: t > 15 && t < 30, near: { bath: t > 30 ? 1 : 0, inn: t < 15 ? 1 : 0 } })', []],
   torii: ['(t) => ({ speed: 1.1, near: { shrine: t > 20 && t < 35 ? 1 : 0, water: 0 } })', []],
   bamboo: ['(t) => ({ speed: 0.9 })', []],
   garden: ['(t) => ({ speed: t < 20 || t > 45 ? 0.8 : 0, near: { water: 0.6 } })', []],

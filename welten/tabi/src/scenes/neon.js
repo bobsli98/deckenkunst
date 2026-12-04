@@ -230,7 +230,7 @@ export default {
     }
 
     // ---------- ground: wet asphalt with crossings and kerbs ----------
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, Z0 - Z1 + 80).rotateX(-Math.PI / 2), stdMat({ vertexColors: false, color: '#2a2a2e', roughness: 0.5, refl: 0.9, reflRough: 0.02, wet: 0.95, rainRipple: 1, detail: 0.4, detailScale: 2, glow: 1 }));
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, Z0 - Z1 + 80, 40, 60).rotateX(-Math.PI / 2), stdMat({ vertexColors: false, color: '#2a2a2e', roughness: 0.5, refl: 0.9, reflRough: 0.02, wet: 0.95, rainRipple: 1, detail: 0.4, detailScale: 2, glow: 1 }));
     floor.position.set(0, 0, (Z0 + Z1) / 2); floor.userData.mirror = true; root.add(floor);
     const paint = new Builder();
     for (let x = -HW + 0.3; x < HW - 0.3; x += 1.0) for (const zz of [CURB_N - 1.8, CURB_S + 1.8]) paint.add(new THREE.PlaneGeometry(0.5, 3.2).rotateX(-Math.PI / 2), '#9a9a9a', [x + 0.25, 0.006, zz]);

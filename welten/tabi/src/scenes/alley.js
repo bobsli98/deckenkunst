@@ -115,7 +115,7 @@ export default {
       }
     }
     // the alley floor (wet) and gutters
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, Z0 - BRIDGE + 30).rotateX(-Math.PI / 2), stdMat({ vertexColors: false, color: '#34302c', roughness: 0.7, refl: 0.6, reflRough: 0.03, wet: 0.6, detail: 0.5, detailScale: 3, glow: 1 }));
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, Z0 - BRIDGE + 30, 20, 60).rotateX(-Math.PI / 2), stdMat({ vertexColors: false, color: '#34302c', roughness: 0.7, refl: 0.6, reflRough: 0.03, wet: 0.6, detail: 0.5, detailScale: 3, glow: 1 }));
     floor.position.set(0, 0, (Z0 + BRIDGE - 30) / 2); floor.userData.mirror = true; root.add(floor);
     for (const k of [-1, 1]) sb.add(boxB(0.25, 0.03, Z0 - Z1), '#1a1816', [k * (W - 0.15), 0, (Z0 + Z1) / 2]);
     // tangled wires overhead
