@@ -1,6 +1,7 @@
 // 1 · 千本鳥居 – a morning walk up a mountain through tunnels of vermilion torii, past a fox shrine, to a view over the city.
 import * as THREE from 'three';
-import { Path, PathField, heightMesh, Builder, boxB, cylB, clamp, smooth, fbm, lerp, roundNormals } from '../util.js';
+import { Path, PathField, heightMesh, Builder, boxB, cylB, clamp, smooth, fbm, lerp, roundNormals, rng } from '../util.js';
+import { personParts, Crowd } from '../people.js';
 import { glowMat, stdMat } from '../mats.js';
 import { Rig } from '../camera.js';
 import { toriiGeo, stoneLanternGeo, foxGeo, shrineGeo, shimenawaGeo, pagodaGeo, houseGeo, cedarGeos, broadleafGeos, instanced, crossQuads, parasolGeo, COL } from '../props.js';
@@ -288,12 +289,27 @@ export default {
       { t0: 262, t1: 305, at: () => pagodaAt.clone().addScaledVector(endRt, 8).add(new THREE.Vector3(0, -2, 0)), w: 0.85, ease: 12 },
     ];
     const rig = new Rig(path, keys, looks, { height: 1.62, ahead: 7, pitch: -0.01, wander: 1, fov: [[0, 50], [262, 50], [290, 57], [300, 57]] });
+
+    // ---------------- people: a miko sweeping by the gate, two visitors praying at the fox shrine, someone taking a photo of the view
+    const P = (o) => personParts(rng(R() * 1e6 | 0), o);
+    const crowd = new Crowd([
+      P({ outfit: 'miko', tool: 'broom', arms: ['hold', 'hold'], split: 'arms' }),
+      P({ outfit: 'kimono', arms: ['pray', 'pray'] }), P({ outfit: R.chance(0.5) ? 'yukata' : 'coat', arms: ['pray', 'pray'] }),
+      P({ outfit: R.pick(['casual', 'trench', 'coat']), arms: ['photo', 'photo'], split: 'right' }),
+    ], stdMat({ roughness: 0.8 }));
+    { const s = bigS + 7, p = path.at(s), sd = path.side(s), x = p.x + sd.x * 2.4, z = p.z + sd.z * 2.4, tt = path.tangent(s); crowd.add(0, { x, y: groundH(x, z) - 0.04, z, ry: Math.atan2(-tt.x, -tt.z) + 0.6 }, 'sweep'); }
+    { const dx = shSide.x, dz = shSide.z, ry = Math.atan2(-dx, -dz);
+      for (const [vi, off] of [[1, -0.45], [2, 0.45]]) { const x = shrinePos.x + dx * 3.6 + dz * off, z = shrinePos.z + dz * 3.6 - dx * off; crowd.add(vi, { x, y: groundH(x, z) - 0.04, z, ry }, 'pray'); } }
+    { const p = path.at(L), x = p.x + endT.x * 4.7 + endRt.x * 0.9, z = p.z + endT.z * 4.7 + endRt.z * 0.9, tgt = pagodaAt.clone().addScaledVector(endRt, 8);
+      crowd.add(3, { x, y: Math.max(groundH(x, z) - 0.04, endP.y - 0.02), z, ry: Math.atan2(tgt.x - x, tgt.z - z) }, 'look'); }
+    root.add(crowd.finish());
     const fogAt = (t) => lerp(0.0095, 0.0011, smooth(250, 280, t));
 
     return {
       root, fx: [motes, petals], glow: null,
       update(t, dt, cam) {
         const s = rig.apply(cam, t);
+        crowd.update(t);
         petals.userData.u.uOpacity.value = 0.25 + smooth(L * 0.4, L * 0.6, s) * 0.4 + smooth(L - 30, L - 10, s) * 0.5;
         const near = { shrine: clamp(1 - Math.abs(s - shS) / 14, 0, 1), water: 0 };
         return { speed: rig.speed, near };

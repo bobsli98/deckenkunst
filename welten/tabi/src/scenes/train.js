@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { Path, Builder, boxB, cylB, clamp, smooth, lerp, rng, TAU, roundNormals, planarUV } from '../util.js';
 import { stdMat, glowMat } from '../mats.js';
 import { Rig } from '../camera.js';
-import { houseGeo, instanced, toriiGeo, broadleafGeos, personGeo, COL, roofInto } from '../props.js';
+import { houseGeo, instanced, toriiGeo, broadleafGeos, COL, roofInto } from '../props.js';
+import { personParts, Crowd } from '../people.js';
 import { ridges, foliage } from '../scenery.js';
 import { posterTex, ledTex, stationSignTex, windowsTex, clumpTex, glowTex, signTex, moquetteTex, vinylTex, GOTHIC } from '../textures.js';
 import { glowSprites } from '../fx.js';
@@ -121,15 +122,23 @@ export default {
       // interior lights
       car.userData.pls = []; for (const x of [-6, 0, 6]) { const l = new THREE.PointLight('#eef3ff', 9, 11, 1.3); l.position.set(x, 2.1, 0); car.add(l); car.userData.pls.push(l); }
       // other passengers
-      const pl = [];
-      const pcols = ['#2a2c33', '#3a3530', '#5a4a3a', '#1e2430', '#6a2a2a', '#283a2e'];
-      const pg = pcols.map((c, i) => personGeo(R, { coat: c, h: R.range(1.55, 1.8), pose: 'sit', bag: i % 3 === 0 ? '#4a3a2a' : null }));
-      const pm = stdMat({ roughness: 0.8 });
-      const lists = pg.map(() => []);
-      for (let i = 0; i < 5; i++) { const k = R.chance(0.5) ? 1 : -1, x = R.pick([-8.9, -6, -4.2, 4.5, 6, 9.0]) + R.range(-0.3, 0.3); if (k < 0 && x < -3 && x > -7) continue; lists[R.int(0, pg.length - 1)].push({ x, y: 0.03, z: k * 1.2, ry: k > 0 ? Math.PI : 0, s: 1 }); }
-      pg.forEach((g, i) => { if (lists[i].length) car.add(instanced(g, pm, lists[i])); });
+      // evening commuters: on the phone, dozing, reading, looking out of the window
+      const kinds = [
+        { outfit: 'suit', arms: ['lap', 'phone'], split: 'right', beh: 'phone' }, { outfit: 'office', arms: ['lap', 'phone'], split: 'right', beh: 'phone' },
+        { outfit: 'sailor', arms: ['lap', 'phone'], split: 'right', beh: 'phone' }, { outfit: 'suit', beh: 'sleep' }, { outfit: 'elder', arms: ['book', 'book'], beh: 'read' },
+        { outfit: 'casual', beh: 'look' }, { outfit: 'coat', beh: 'sleep' }, { outfit: 'gakuran', arms: ['lap', 'phone'], split: 'right', beh: 'phone' }, { outfit: 'trench', beh: 'look' },
+      ];
+      const order = R.shuffle ? R.shuffle(kinds.map((_, i) => i)) : kinds.map((_, i) => i).sort(() => R() - 0.5);
+      const vars = order.map((i) => personParts(rng(R() * 1e6 | 0), { ...kinds[i], pose: 'sit' }));
+      const crowd = new Crowd(vars, stdMat({ roughness: 0.8 }));
+      const pseats = [];
+      for (const k of [-1, 1]) for (const x of [-8.9, -7.9, -6.4, -5.4, -4.2, 4.5, 5.6, 6.6, 8.0, 9.0]) { if (k < 0 && x < -3 && x > -7) continue; pseats.push([k, x]); }
+      pseats.sort(() => R() - 0.5);
+      for (let i = 0; i < 7; i++) { const [k, x] = pseats[i]; crowd.add(i % vars.length, { x: x + R.range(-0.1, 0.1), y: 0.0, z: k * 1.18, ry: k > 0 ? Math.PI : 0 }, kinds[order[i % vars.length]].beh); }
+      car.add(crowd.finish()); car.userData.crowd = crowd;
     }
 
+    const stationCrowds = [];
     // ---------- exterior: streamed chunks ----------
     const world = new THREE.Group(); root.add(world);
     const M = {
@@ -264,10 +273,15 @@ export default {
               for (let x = xStop - 30; x < xStop + 30; x += 7.5) { tb.add(boxB(1.6, 0.4, 0.45), '#8a6a4a', [x, FLOOR - 0.25, 5.95]); for (let f = 0; f < 7; f++) tb.add(new THREE.IcosahedronGeometry(0.11, 0), cr.pick(['#e83a3a', '#f4d040', '#f080b0', '#ffffff', '#3a7a2a']), [x - 0.65 + f * 0.22, FLOOR + 0.22, 5.95 + cr.range(-0.1, 0.1)]); }
               for (let j = 0; j < 10; j++) trees.push({ x: bx + cr.range(-22, 22), y: -0.3, z: cr.range(17, 24), ry: cr() * 6, s: cr.range(0.9, 1.4) });
             }
-            const peeps = [];
-            for (let i = 0; i < 4; i++) peeps.push({ x: xStop + cr.range(-14, 14), y: FLOOR - 0.25, z: cr.range(4.0, 5.6), ry: Math.PI + cr.range(-0.5, 0.5), s: cr.range(0.95, 1.05) });
-            g.add(instanced(personGeo(cr, { coat: '#2a3040' }), stdMat({}), peeps.slice(0, 2)));
-            g.add(instanced(personGeo(cr, { coat: '#5a4636', pants: '#2a2a30' }), stdMat({}), peeps.slice(2)));
+            // people waiting on the platform: students, an office worker, an old lady with her bag
+            const pk = [{ outfit: 'sailor', beh: 'talk' }, { outfit: 'sailor', beh: 'talk', arms: ['down', 'phone'], split: 'right' }, { outfit: 'suit', beh: 'wait', arms: ['bag', 'pocket'] }, { outfit: 'elder', beh: 'wait' }, { outfit: 'gakuran', beh: 'phone', arms: ['pocket', 'phone'], split: 'right' }];
+            const sc = new Crowd(pk.map((o) => personParts(rng(cr() * 1e6 | 0), o)), stdMat({ roughness: 0.8 }));
+            const x0 = xStop + cr.range(-10, -4);
+            sc.add(0, { x: x0, y: FLOOR - 0.25, z: 4.7, ry: Math.PI - 0.9 }, 'talk', { side: -1 }).add(1, { x: x0 + 0.75, y: FLOOR - 0.25, z: 4.5, ry: Math.PI + 1.0 }, 'talk', { side: 1 });
+            sc.add(2, { x: xStop + cr.range(2, 6), y: FLOOR - 0.25, z: 4.4, ry: Math.PI + cr.range(-0.3, 0.3) }, 'wait');
+            sc.add(3, { x: xStop - 4.3, y: FLOOR - 0.25 + 0.0, z: 5.5, ry: Math.PI }, 'wait');
+            sc.add(4, { x: xStop + cr.range(9, 13), y: FLOOR - 0.25, z: 4.9, ry: Math.PI + cr.range(-0.4, 0.4) }, 'phone');
+            g.add(sc.finish()); stationCrowds.push(sc);
           }
         }
       }
@@ -328,6 +342,8 @@ export default {
     return {
       root, shadows: true,
       update(t, dt, cam) {
+        car.userData.crowd.update(t);
+        for (const c of stationCrowds) if (c.group.parent && c.group.parent.parent) c.update(t);
         const x = X(t), v = vAt(t), acc = (vAt(t + 0.5) - vAt(t - 0.5));
         car.position.set(x, FLOOR, 0);
         // gentle rocking

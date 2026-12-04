@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { Path, Builder, boxB, cylB, clamp, smooth, lerp, rng } from '../util.js';
 import { stdMat, makeGlowMap } from '../mats.js';
 import { Rig, monotone } from '../camera.js';
-import { personGeo, umbrellaGeo } from '../props.js';
+import { umbrellaGeo } from '../props.js';
+import { personGeo, outfit } from '../people.js';
 import { signTex, neonTex, posterTex, smokeTex, canvas, toTex, htext, vtext, GOTHIC, MINCHO } from '../textures.js';
 import { particleField } from '../fx.js';
 import { mergeGeometries } from '../util.js';
@@ -315,12 +316,15 @@ export default {
     const carPhase = (t) => { const u = ((t - GREEN0) % PERIOD + PERIOD) % PERIOD; return u < GREEN + 3 ? 2 : u < PERIOD - 4 ? 0 : 1; }; // 0 green, 1 amber, 2 red
 
     // ---------- pedestrians (simulated; re-simulated from 0 when time jumps) ----------
+    const seedP = R() * 1e5 | 0;
+    // Tokyo at night in the rain: salarymen, office workers, students, a couple in yukata, one on the phone
     const styles = [
-      { coat: '#1e2028', style: 'coat' }, { coat: '#3a3a44', pants: '#222', style: 'jacket', bag: '#2a2a2a' }, { coat: '#6a5a4a', style: 'coat', hair: '#2a1e18' }, { coat: '#6a1e24', style: 'skirt' },
-      { coat: '#a89a86', style: 'skirt', bag: '#5a3a2a', hair: '#3a2a20' }, { coat: '#2a3a5a', style: 'jacket' },
+      { outfit: 'suit', arms: ['bag', 'umbrella'] }, { outfit: 'suit', arms: ['down', 'umbrella'] }, { outfit: 'office', arms: ['down', 'umbrella'] }, { outfit: 'trench', arms: ['pocket', 'umbrella'] },
+      { outfit: 'coat', arms: ['down', 'umbrella'] }, { outfit: 'casual', arms: ['phone', 'umbrella'], headPitch: 0.4 }, { outfit: 'hoodie', arms: ['pocket', 'umbrella'] }, { outfit: 'sailor', arms: ['down', 'umbrella'] },
+      { outfit: 'yukata', arms: ['down', 'umbrella'] }, { outfit: 'gakuran', arms: ['phone', 'umbrella'], headPitch: 0.35 },
     ];
     const STRIDES = [-1, 0, 1];
-    const bodyGeos = styles.map((st, i) => STRIDES.map((sd) => personGeo(rng(100 + i), { ...st, pose: sd, arm: 'umbrella' })));
+    const bodyGeos = styles.map((st, i) => { const o = outfit(rng(100 + i + seedP), st.outfit); return STRIDES.map((sd) => personGeo(rng(100 + i), { ...st, outfit: o, pose: sd })); });
     const umbGeos = [umbrellaGeo({ color: '#dfe8ec', clear: true }), umbrellaGeo({ color: '#1a1a1e' }), umbrellaGeo({ color: '#2a3a7a' }), umbrellaGeo({ color: '#7a2030' })];
     const NW = 64;
     const bodyMat = stdMat({ roughness: 0.6, glow: 1 });

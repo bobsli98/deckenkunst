@@ -27,6 +27,15 @@ Tasten (optional): **→ / N** nächste Szene, **←** vorherige, **1–6** Szen
 URL-Parameter: `?scene=3` startet bei Szene 3, `?dur=120` verkürzt jede Szene auf zwei Minuten (Kamerafahrt bleibt gleich, wird abgeschnitten),
 `?seed=42` erzeugt immer dieselben Details. `?paint=1` legt zusätzlich einen Aquarell-/Pinsel-Filter über das Bild (Kuwahara, Tusche-Kanten, Papier; nur Qualität mittel/hoch).
 
+## Menschen
+
+Die Figuren kommen aus `src/people.js`: rund fünfzehn Typen – Salaryman im Anzug, Büro-Outfit, Trenchcoat, Mantel,
+Freizeit, Hoodie, Matrosen- und Gakuran-Schuluniform, Yukata, Kimono mit Obi-Schleife, Miko, Mönch im Samue, Koch,
+Rikscha-Läufer, ältere Leute – mit Gesicht, Frisuren, Masken, Brillen, Kopfhörern, Taschen und Rucksäcken.
+Sie bewegen sich leise: trinken und reden an der Theke, schauen aufs Handy, nicken im Zug ein, lesen, beten mit
+Verbeugung, fegen, rechen den Kies, fächeln den Grill an. `npm run build` und dann
+`node tools/lineup/build.mjs && node tools/lineup/shot.mjs out.png 'kinds=suit,miko,cook&back'` zeigt sie nebeneinander.
+
 ## Leistungsanzeige (unten rechts)
 
 Dezent unten rechts: FPS, Renderauflösung, Qualitätsstufe und welche Grafikkarte der Browser wirklich benutzt

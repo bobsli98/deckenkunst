@@ -9,6 +9,7 @@ import { foliage, rockGeo } from '../scenery.js';
 import { clumpTex, mapleClumpTex, mapleTex, shojiTex, woodTex, canvas, toTex, glowTex } from '../textures.js';
 import { particleField } from '../fx.js';
 import { mergeGeometries } from '../util.js';
+import { personParts, Crowd } from '../people.js';
 
 const WATER_Y = -0.25;
 
@@ -392,12 +393,22 @@ export default {
     ];
     const rig = new Rig(path, keys, looks, { height: 1.6, ahead: 6, pitch: -0.02, heightFn: (t) => 1.62 - 0.5 * smooth(40, 52, t) * (1 - smooth(90, 102, t)) });
 
+    // ---------- people: a monk raking the gravel on the far side, a visitor sitting on the edge of the veranda ----------
+    const P = (o) => personParts(rng(R() * 1e6 | 0), o);
+    const crowd = new Crowd([P({ outfit: 'samue', tool: 'rake', arms: ['hold', 'hold'], split: 'arms' }), P({ outfit: R.pick(['elder', 'kimono', 'yukata']), pose: 'sit' })], stdMat({ roughness: 0.85 }));
+    let monkX = 12;
+    for (let i = 0; i < 40; i++) { const x = 8 + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * 0.5; if (islands.every((is) => Math.hypot(is.x - x, is.z - 14.3) > is.r + 1.6)) { monkX = x; break; } }
+    crowd.add(0, { x: monkX, y: 0.02, z: 14.3, ry: Math.PI + 0.25 }, 'rake');
+    crowd.add(1, { x: 2.0, y: 0.25, z: 1.85, ry: 0.35 }, 'look');
+    root.add(crowd.finish());
+
     // shishi-odoshi animation state
     const period = 19;
     return {
       root, fx: [falling, motes],
       update(t, dt, cam) {
         const s = rig.apply(cam, t);
+        crowd.members[0].x = monkX - 0.6 + 0.6 * Math.cos(t * 0.035); crowd.update(t);
         // arm slowly fills, tips, strikes, returns
         const ph = ((t + 13) % period) / period;
         const tilt = ph < 0.9 ? -0.32 + ph * 0.05 : lerp(-0.27, 0.5, Math.sin(((ph - 0.9) / 0.1) * Math.PI));

@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { Path, Builder, boxB, cylB, clamp, smooth, lerp, TAU, rng } from '../util.js';
 import { stdMat, makeGlowMap } from '../mats.js';
 import { Rig } from '../camera.js';
-import { personGeo, instanced, roofInto } from '../props.js';
+import { instanced, roofInto } from '../props.js';
+import { personParts, Crowd } from '../people.js';
 import { chochinTex, norenTex, signTex, shelfTex, windowsTex, smokeTex, glowTex, canvas, toTex, GOTHIC, MINCHO } from '../textures.js';
 import { particleField } from '../fx.js';
 import { mergeGeometries } from '../util.js';
@@ -29,7 +30,7 @@ export default {
     const ub = new Builder();                 // upper floors (procedural windows)
     const signA = new Atlas(16, 4, 128, 512), lanA = new Atlas(8, 8, 256, 256), norA = new Atlas(5, 8, 384, 256), shelfA = new Atlas(4, 8, 512, 256);
     const signG = [], lanG = [], norG = [], shelfG = [], winG = [];
-    const people = [];
+    const people = [], cooks = [];
     const grills = [];
     const lanternWords = ['焼鳥', '酒', 'おでん', '居酒屋', 'やきとり', '大衆酒場', '串焼', 'もつ焼', '生ビール', '炉端', '酒処', '赤ちょうちん'];
     const shopNames = ['鳥貴', 'ささや', 'みつ', '花子', '大吉', '朝日屋', '一番', 'きよし', '竹の家', 'ふくろう', '日の出', 'まるや', '藤', '桃太郎', '松竹', '小町'];
@@ -66,7 +67,8 @@ export default {
         shelfG.push(place(sh, [fx + k * (depth - 0.02), 1.15, zc], -k * Math.PI / 2));
         // customers at the counter (seen from behind)
         const n = R.int(0, Math.floor(w / 0.8));
-        for (let j = 0; j < n; j++) people.push({ x: fx + k * 1.15, y: 0.22, z: zc - w / 2 + 0.5 + j * 0.75 + R.range(-0.1, 0.1), ry: (k > 0 ? Math.PI / 2 : -Math.PI / 2) + R.range(-0.25, 0.25), s: R.range(0.95, 1.05), v: R.int(0, 5) });
+        if (R.chance(0.8)) cooks.push({ x: fx + k * 2.08, z: zc + R.range(-w / 4, w / 4), ry: k > 0 ? -Math.PI / 2 : Math.PI / 2 });
+        for (let j = 0; j < n; j++) people.push({ x: fx + k * 1.15, y: 0.18, z: zc - w / 2 + 0.5 + j * 0.75 + R.range(-0.1, 0.1), ry: (k > 0 ? Math.PI / 2 : -Math.PI / 2) + R.range(-0.25, 0.25), s: R.range(0.95, 1.05), v: R.int(0, 5) });
         lights.push({ x: fx + k * 0.3, z: zc, r: 2.0, color: [1.0, 0.6, 0.3], i: 1.3 });
         // noren across the door opening
         const nw = Math.min(w - 0.5, 2.2), nor = new THREE.PlaneGeometry(nw, 0.62);
@@ -109,7 +111,7 @@ export default {
           sb.add(boxB(0.45, 1.0, 1.6), '#3a3a3a', [fx - 0.25, 0, zc]); sb.add(boxB(0.5, 0.06, 1.7), '#555', [fx - 0.25, 1.0, zc]);
           for (let j = 0; j < 9; j++) sb.add(boxB(0.32, 0.03, 0.03), '#a85a2a', [fx - 0.25, 1.08, zc - 0.65 + j * 0.16]);
           lights.push({ x: fx - 0.3, z: zc, r: 1.2, color: [1, 0.35, 0.08], i: 3 });
-          grills.push(grillPos);
+          grills.push(grillPos); cooks.push({ x: fx + 0.42, z: zc + 0.2, ry: -Math.PI / 2, beh: 'fan' });
         }
         z -= w;
       }
@@ -150,7 +152,8 @@ export default {
         const sh = new THREE.PlaneGeometry(5.4, 2.0); remap(sh, shelfA.add(shelfTex(R() * 1e4 | 0))); shelfG.push(place(sh, [fx + k * 0.02, 1.2, BRIDGE], -k * Math.PI / 2));
         sb.add(boxB(0.5, 1.0, 5.6), '#7a5a3a', [fx - k * 0.6, 0, BRIDGE]); sb.add(boxB(0.6, 0.06, 5.7), '#b08a5a', [fx - k * 0.6, 1.0, BRIDGE]);
         for (let j = 0; j < 6; j++) sb.add(cylB(0.15, 0.13, 0.65, 8), '#6a2a1a', [fx - k * 1.15, 0, BRIDGE - 2.4 + j * 0.95]);
-        for (let j = 0; j < 4; j++) people.push({ x: fx - k * 1.15, y: 0.22, z: BRIDGE - 2.2 + j * 1.3 + R.range(-0.2, 0.2), ry: (k > 0 ? Math.PI / 2 : -Math.PI / 2) + R.range(-0.2, 0.2), s: 1, v: R.int(0, 5) });
+        cooks.push({ x: fx - k * 0.2, z: BRIDGE + R.range(-1.5, 1.5), ry: k > 0 ? -Math.PI / 2 : Math.PI / 2 });
+        for (let j = 0; j < 4; j++) people.push({ x: fx - k * 1.15, y: 0.18, z: BRIDGE - 2.2 + j * 1.3 + R.range(-0.2, 0.2), ry: (k > 0 ? Math.PI / 2 : -Math.PI / 2) + R.range(-0.2, 0.2), s: 1, v: R.int(0, 5) });
         const nor = new THREE.PlaneGeometry(5.4, 0.6); remap(nor, norA.add(norenTex('ガード下', { bg: '#7a1a14', fg: '#f4ecd8', panels: 6 })));
         norG.push(place(nor, [fx - k * 0.05, 2.35, BRIDGE], -k * Math.PI / 2));
         for (let j = -1; j <= 1; j++) {
@@ -202,9 +205,15 @@ export default {
     root.add(new THREE.Mesh(mergeGeometries([...shelfG, ...streetG]), new THREE.MeshBasicMaterial({ map: shTex, color: new THREE.Color(1.3, 1.1, 0.9), toneMapped: false })));
     const wt = windowsTex(R() * 1e4 | 0, { cols: 2, rows: 1, lit: 0.6 });
     root.add(new THREE.Mesh(mergeGeometries(winG), new THREE.MeshBasicMaterial({ map: wt, color: new THREE.Color(1.6, 1.4, 1.2), toneMapped: false })));
-    const pv = [0, 1, 2, 3, 4, 5].map((i) => personGeo(R, { pose: 'sit', coat: ['#2a2c33', '#4a3a2e', '#5a5a60', '#1e2a3a', '#b8b0a0', '#3a4a5a'][i], hair: ['#16120f', '#2a1e16', '#121010', '#3a2a1e', '#16120f', '#4a4440'][i], style: i === 4 ? 'jacket' : null }));
-    const pm = stdMat({ roughness: 0.8, glow: 1 });
-    pv.forEach((g, i) => { const l = people.filter((p) => p.v === i); if (l.length) root.add(instanced(g, pm, l, { shadow: false })); });
+    // guests at the counters (drinking, talking with the neighbour, watching the cook) and cooks behind them
+    const gk = ['suit', 'suit', 'suit', 'office', 'casual', 'coat', 'trench', 'elder'];
+    const drinks = ['#e8a830', '#e8a830', '#d8c890', '#c8d8e0'];
+    const vars = gk.map((k, i) => personParts(rng(R() * 1e6 | 0), { outfit: k, pose: 'sit', arms: ['counter', 'counter'], split: 'right', drink: drinks[i % drinks.length] }));
+    const nC = vars.length; for (let i = 0; i < 3; i++) vars.push(personParts(rng(R() * 1e6 | 0), { outfit: 'cook', arms: ['counter', 'counter'], split: 'right' }));
+    const crowd = new Crowd(vars, stdMat({ roughness: 0.8, glow: 0.55 }), { shadow: false });
+    people.forEach((p, i) => { const prev = people[i - 1], beh = R.pick(['drink', 'drink', 'talk', 'idle']); crowd.add(R.int(0, nC - 1), p, beh, { side: prev && Math.abs(prev.z - p.z) < 1 && prev.x === p.x ? -1 : 1 }); });
+    cooks.forEach((c) => crowd.add(nC + R.int(0, 2), { ...c, y: 0 }, c.beh || R.pick(['look', 'idle', 'rake'])));
+    root.add(crowd.finish());
 
     // glow map
     const gm = makeGlowMap(lights, -40, BRIDGE - 30, 40, Z0 + 6, 0.2);
@@ -238,6 +247,7 @@ export default {
       root, shadows: false, glow: { tex: gm.tex, box: gm.box, h: 2.6 }, fx: [motes],
       update(t, dt, cam) {
         const s = rig.apply(cam, t);
+        crowd.update(t, cam, 55);
         for (const sp of smoke) {
           const u = (t * 0.22 + sp.userData.ph) % 1, gp = sp.userData.gp;
           sp.position.set(gp.x - u * 0.6 + sp.userData.dx * u, gp.y + u * 3.2, gp.z + Math.sin(u * 6 + sp.userData.ph * 20) * 0.3);

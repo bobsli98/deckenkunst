@@ -7,7 +7,8 @@ import { stoneLanternGeo, toriiGeo, instanced, crossQuads, broadleafGeos, COL, r
 import { foliage, rockGeo } from '../scenery.js';
 import { bambooLeafTex, culmTex, brushTex, shaftTex, petalTex, clumpTex, fernTex } from '../textures.js';
 import { particleField, shafts } from '../fx.js';
-import { mergeGeometries } from '../util.js';
+import { mergeGeometries, rng } from '../util.js';
+import { personParts, Crowd } from '../people.js';
 
 export default {
   id: 'bamboo', audio: 'bamboo',
@@ -97,7 +98,7 @@ export default {
       const x = p.x - sd.x * 4.2, z = p.z - sd.z * 4.2; m.position.set(x, groundH(x, z), z); m.rotation.y = Math.atan2(sd.x, sd.z); root.add(m);
       const tr = new THREE.Mesh(toriiGeo({ h: 1.3, span: 0.9, r: 0.05, seg: 6 }), stdMat({})); tr.position.set(0, 0, 1.4); m.add(tr);
     }
-    const rickPos = new THREE.Vector3();
+    const rickPos = new THREE.Vector3(); let rickRy = 0;
     {
       const s = L * 0.68, p = path.at(s), sd = path.side(s), t = path.tangent(s);
       const b = new Builder();
@@ -117,7 +118,16 @@ export default {
       const rk = new THREE.Mesh(b.build(), stdMat({ roughness: 0.4, side: THREE.DoubleSide })); rk.castShadow = true;
       const x = p.x + sd.x * 3.3, z = p.z + sd.z * 3.3; rk.position.set(x, groundH(x, z) - 0.02, z); rk.rotation.y = Math.atan2(-sd.x, -sd.z) + 0.6; root.add(rk);
       rickPos.set(x, groundH(x, z) + 1.0, z);
+      rickRy = rk.rotation.y;
     }
+    // ---------- people: the rickshaw runner waiting for a fare, a couple in yukata photographing the canopy ----------
+    const P = (o) => personParts(rng(R() * 1e6 | 0), o);
+    const crowd = new Crowd([P({ outfit: 'shafu', arms: ['down', 'down'] }), P({ outfit: 'yukata', arms: ['photo', 'photo'], split: 'right' }), P({ outfit: 'yukata', arms: ['down', 'down'] })], stdMat({ roughness: 0.8 }));
+    { const c = Math.cos(rickRy), s = Math.sin(rickRy), lx = 0.95, lz = 1.7, x = rickPos.x + lx * c + lz * s, z = rickPos.z - lx * s + lz * c;
+      crowd.add(0, { x, y: groundH(x, z) - 0.02, z, ry: rickRy - 0.9 }, 'wait'); }
+    { const s = L - 5.5, p = path.at(s), sd = path.side(s), tt = path.tangent(s), ry = Math.atan2(tt.x, tt.z) - 0.35;
+      for (const [vi, off, fw] of [[1, -0.9, 0], [2, -1.35, 0.55]]) { const x = p.x + sd.x * off + tt.x * fw, z = p.z + sd.z * off + tt.z * fw; crowd.add(vi, { x, y: groundH(x, z) - 0.02, z, ry: ry + (vi === 2 ? 0.7 : 0) }, vi === 1 ? 'look' : 'talk', { side: -1 }); } }
+    root.add(crowd.finish());
 
     // ---------- the gate at the end (thatched roof) and a glimpse of a moss garden ----------
     const gatePos = new THREE.Vector3();
@@ -185,7 +195,7 @@ export default {
 
     return {
       root, fx: [motes, leaves],
-      update(t, dt, cam) { rig.apply(cam, t); return { speed: rig.speed }; },
+      update(t, dt, cam) { rig.apply(cam, t); crowd.update(t); return { speed: rig.speed }; },
       env(t) {
         return {
           sky: { top: '#7eaad6', hor: '#e2ead2', sunDir, sunCol: '#fff2d6', sunGlow: 1.6, halo: 0.8, cloud: 0.2, cloudCol: '#c8d2c8', cloudLit: '#ffffff', cum: 0.9, cumH: 0.22, cumCol: '#b4c2cc', cumLit: '#ffffff', cumSeed: 5.0, haze: 0.5 },
