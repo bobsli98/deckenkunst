@@ -42,7 +42,7 @@ export class Builder {
     const c = new THREE.Color(color), n = g.attributes.position.count, col = new Float32Array(n * 3);
     const jit = opts.jitter || 0;
     for (let i = 0; i < n; i++) { const j = jit ? 1 + (Math.random() - 0.5) * jit : 1; col[i * 3] = c.r * j; col[i * 3 + 1] = c.g * j; col[i * 3 + 2] = c.b * j; }
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    if (!(opts.keepColor && g.attributes.color)) g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
     for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color', 'uv'].includes(k)) g.deleteAttribute(k);
     this.parts.push(g);
@@ -54,7 +54,7 @@ export class Builder {
     g.applyMatrix4(matrix);
     const c = new THREE.Color(color), n = g.attributes.position.count, col = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    if (!(opts.keepColor && g.attributes.color)) g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
     for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color', 'uv'].includes(k)) g.deleteAttribute(k);
     this.parts.push(g);

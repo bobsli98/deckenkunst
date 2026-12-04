@@ -43,6 +43,7 @@ export function ridges({ cx = 0, cz = 0, dir = 0, spread = Math.PI * 1.2, layers
 // alpha-tested foliage material + depth material for shadows
 export function foliage(map, { wind = 0.25, windH = 10, windF = 1, color = '#ffffff', emissive = 0.06, alphaTest = 0.45, shadow = true } = {}) {
   const m = stdMat({ map, alphaTest, side: THREE.DoubleSide, vertexColors: false, color, wind, windH, windF, roughness: 0.9 });
+  m.alphaToCoverage = true; // soft leaf edges when MSAA is on
   m.emissive = new THREE.Color(color).multiplyScalar(emissive); m.emissiveMap = map;
   const d = shadow ? foliageDepth(map, alphaTest, wind, windH, windF) : null;
   return { m, d };

@@ -73,6 +73,7 @@ window.addEventListener('resize', resize);
 // ---------- audio & overlay ----------
 const audio = new Audio();
 audio.muted = localStorage.getItem('tabi.mute') === '1';
+audio.vol = +(localStorage.getItem('tabi.vol') || 0.8);
 let titles = localStorage.getItem('tabi.titles') !== '0';
 const toast = (msg) => { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 1800); };
 function showTitle(def, on) {
@@ -237,6 +238,12 @@ window.addEventListener('keydown', (e) => {
   else if (k >= '1' && k <= '6') go(+k - 1);
   else if (k === ' ') { paused = !paused; toast(paused ? 'Pause' : 'weiter'); e.preventDefault(); }
   else if (k === 'm') { audio.setMuted(!audio.muted); localStorage.setItem('tabi.mute', audio.muted ? '1' : '0'); toast(audio.muted ? 'Ton aus' : 'Ton an'); }
+  else if (k === '+' || k === '=' || k === '-' || k === 'arrowup' || k === 'arrowdown') {
+    const up = k === '+' || k === '=' || k === 'arrowup';
+    audio.setVolume(Math.round((audio.vol + (up ? 0.1 : -0.1)) * 10) / 10); localStorage.setItem('tabi.vol', audio.vol);
+    if (audio.muted && up) audio.setMuted(false);
+    toast('Lautstärke ' + Math.round(audio.vol * 100 / 0.8) + ' %'); e.preventDefault();
+  }
   else if (k === 'f') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
   else if (k === 'h') $('help').classList.toggle('on');
   else if (k === 't') { titles = !titles; localStorage.setItem('tabi.titles', titles ? '1' : '0'); toast(titles ? 'Ortstitel an' : 'Ortstitel aus'); if (!titles) showTitle(null, false); }

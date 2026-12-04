@@ -117,10 +117,10 @@ export default {
       // other passengers
       const pl = [];
       const pcols = ['#2a2c33', '#3a3530', '#5a4a3a', '#1e2430', '#6a2a2a', '#283a2e'];
-      const pg = pcols.map((c) => personGeo(R, { coat: c, h: R.range(1.55, 1.8) }));
+      const pg = pcols.map((c, i) => personGeo(R, { coat: c, h: R.range(1.55, 1.8), pose: 'sit', bag: i % 3 === 0 ? '#4a3a2a' : null }));
       const pm = stdMat({ roughness: 0.8 });
       const lists = pg.map(() => []);
-      for (let i = 0; i < 5; i++) { const k = R.chance(0.5) ? 1 : -1, x = R.pick([-8.9, -6, -4.2, 4.5, 6, 9.0]) + R.range(-0.3, 0.3); if (k < 0 && x < -3 && x > -7) continue; lists[R.int(0, pg.length - 1)].push({ x, y: -0.38, z: k * 1.1, ry: k > 0 ? Math.PI : 0, s: 1, sy: 0.82 }); }
+      for (let i = 0; i < 5; i++) { const k = R.chance(0.5) ? 1 : -1, x = R.pick([-8.9, -6, -4.2, 4.5, 6, 9.0]) + R.range(-0.3, 0.3); if (k < 0 && x < -3 && x > -7) continue; lists[R.int(0, pg.length - 1)].push({ x, y: 0.03, z: k * 1.2, ry: k > 0 ? Math.PI : 0, s: 1 }); }
       pg.forEach((g, i) => { if (lists[i].length) car.add(instanced(g, pm, lists[i])); });
     }
 

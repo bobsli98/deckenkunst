@@ -56,6 +56,13 @@ export function bambooLeafTex(seed = 1) {
 export function clumpTex(seed, palette, kind = 'broad') {
   const R = rng(seed), [c, x] = canvas(256, 256);
   const N = kind === 'needle' ? 1400 : 700;
+  // a dense, darker core so the clump reads as a mass of leaves (and survives mipmapping) instead of scattered dots
+  const core = new THREE.Color(palette[0]).multiplyScalar(0.62);
+  x.fillStyle = `rgb(${(core.r * 255) | 0},${(core.g * 255) | 0},${(core.b * 255) | 0})`;
+  for (let i = 0; i < 16; i++) {
+    const a = R() * Math.PI * 2, rr = Math.sqrt(R()) * 62, px = 128 + Math.cos(a) * rr, py = 128 + Math.sin(a) * rr * 0.85;
+    x.beginPath(); if (kind === 'needle') x.ellipse(px, py, R.range(28, 46), R.range(14, 24), 0, 0, 7); else x.arc(px, py, R.range(24, 44), 0, 7); x.fill();
+  }
   for (let i = 0; i < N; i++) {
     const a = R() * Math.PI * 2, rr = Math.sqrt(R()) * 118;
     const px = 128 + Math.cos(a) * rr, py = 128 + Math.sin(a) * rr * 0.92;

@@ -2,19 +2,24 @@
 // No music – only the sounds of the places: birds, crows, temple bells, wind in bamboo, water, shishi-odoshi,
 // crickets, rail clatter, crossing bells, station chimes, izakaya murmur, rain and city.
 import { clamp } from './util.js';
+import { rainBuffer, umbrellaBuffer, crowdBuffer, phraseBuffer, laughBuffer } from './audiobufs.js';
 
 const R = Math.random;
 const rr = (a, b) => a + (b - a) * R();
 
 export class Audio {
   constructor() { this.ac = null; this.muted = false; this.scape = null; this.vol = 0.8; }
-  start() {
+  start(ctx) {
     if (this.ac) { if (this.ac.state === 'suspended') this.ac.resume(); return; }
-    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    const ac = this.ac = new AC();
-    this.master = ac.createGain(); this.master.gain.value = 0; this.master.connect(ac.destination);
-    const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.3;
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC && !ctx) return;
+    const ac = this.ac = ctx || new AC();
+    // bus -> gentle compressor -> master volume -> brickwall-ish limiter -> speakers
+    this.master = ac.createGain(); this.master.gain.value = 0;
+    const lim = ac.createDynamicsCompressor(); lim.threshold.value = -4; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.2;
+    this.master.connect(lim); lim.connect(ac.destination);
+    const comp = ac.createDynamicsCompressor(); comp.threshold.value = -20; comp.knee.value = 10; comp.ratio.value = 2.5; comp.attack.value = 0.02; comp.release.value = 0.4;
     this.bus = ac.createGain(); this.bus.connect(comp); comp.connect(this.master);
+    this.cache = {};
     this.master.gain.linearRampToValueAtTime(this.muted ? 0 : this.vol, ac.currentTime + 2);
     // reverbs: a short room and a long hall
     this.hall = this.makeVerb(4.2, 2.4); this.room = this.makeVerb(1.1, 3.5);
@@ -31,6 +36,8 @@ export class Audio {
     const cv = ac.createConvolver(); cv.buffer = ir; const g = ac.createGain(); g.gain.value = 1; cv.connect(g); g.connect(this.bus);
     return cv;
   }
+  buf(key, fn) { return this.cache[key] || (this.cache[key] = fn(this.ac)); }
+  setVolume(v) { this.vol = clamp(v, 0, 1.6); if (this.ac && !this.muted) this.master.gain.setTargetAtTime(this.vol, this.ac.currentTime, 0.2); }
   setMuted(m) { this.muted = m; if (this.ac) this.master.gain.setTargetAtTime(m ? 0 : this.vol, this.ac.currentTime, 0.3); }
   play(name) {
     if (!this.ac) return;
@@ -46,7 +53,7 @@ class Scape {
   constructor(A, def) {
     this.A = A; this.ac = A.ac; this.def = def;
     const ac = this.ac;
-    this.out = ac.createGain(); this.out.gain.value = 0; this.out.gain.setTargetAtTime(1, ac.currentTime, 1.2);
+    this.out = ac.createGain(); this.out.gain.value = 0; this.out.gain.setTargetAtTime(def.gain ?? 1, ac.currentTime, 1.2);
     this.out.connect(A.bus);
     this.hallSend = ac.createGain(); this.hallSend.gain.value = def.hall ?? 0.3; this.out.connect(this.hallSend); this.hallSend.connect(A.hall);
     this.roomSend = ac.createGain(); this.roomSend.gain.value = def.room ?? 0; this.out.connect(this.roomSend); this.roomSend.connect(A.room);
@@ -82,6 +89,22 @@ class Scape {
     const g = ac.createGain(); g.gain.value = gain;
     s.connect(f); f.connect(g); this.panTo(g, pan); s.start(0, rr(0, 5)); this.nodes.push(s);
     return { s, f, g };
+  }
+  // a looping synthesised texture (see audiobufs.js), optionally filtered
+  loop(buffer, gain, { filter = null, freq = 1000, q = 0.7, rate = 1, offset = null } = {}) {
+    const ac = this.ac, s = ac.createBufferSource(); s.buffer = buffer; s.loop = true; s.playbackRate.value = rate;
+    const g = ac.createGain(); g.gain.value = gain; let f = null;
+    if (filter) { f = ac.createBiquadFilter(); f.type = filter; f.frequency.value = freq; f.Q.value = q; s.connect(f); f.connect(g); } else s.connect(g);
+    g.connect(this.out); s.start(0, offset ?? rr(0, buffer.duration)); this.nodes.push(s);
+    return { s, g, f };
+  }
+  // play a synthesised one-shot (voice, laugh) with an optional filter chain
+  shot(buffer, vol, pan = 0, { rate = 1, filters = [], t = this.ac.currentTime } = {}) {
+    const ac = this.ac, s = ac.createBufferSource(); s.buffer = buffer; s.playbackRate.value = rate;
+    const g = ac.createGain(); g.gain.value = vol; let n = s;
+    for (const [type, freq, q] of filters) { const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q ?? 0.7; n.connect(f); n = f; }
+    n.connect(g); this.panTo(g, pan); s.start(t);
+    return { s, g };
   }
   osc(type, freq, gain, pan = 0) {
     const ac = this.ac, o = ac.createOscillator(); o.type = type; o.frequency.value = freq;
@@ -147,6 +170,22 @@ class Scape {
     this.tone(2900, 2500, 0.12, vol, 'sine', pan, t + 1.65, 0.005);
     this.tone(3200, 1900, 0.32, vol * 0.9, 'sine', pan, t + 1.82, 0.01);
   }
+  // brown-eared bulbul (hiyodori): loud, shrill "piii-yo" with a harsh edge
+  hiyodori(pan = rr(-0.9, 0.9), vol = 0.05) {
+    const ac = this.ac, t = ac.currentTime, n = 1 + Math.floor(R() * 2);
+    for (let i = 0; i < n; i++) {
+      const tt = t + i * rr(0.7, 0.9), o = ac.createOscillator(), m = ac.createOscillator(), mg = ac.createGain(), g = ac.createGain();
+      o.frequency.setValueAtTime(rr(3300, 3700), tt); o.frequency.linearRampToValueAtTime(rr(3900, 4200), tt + 0.12); o.frequency.exponentialRampToValueAtTime(rr(2300, 2600), tt + 0.42);
+      m.frequency.value = rr(60, 90); mg.gain.value = 260; m.connect(mg); mg.connect(o.frequency);
+      this.env(g, tt, 0.02, vol, 0.42, 0.02);
+      o.connect(g); this.panTo(g, pan); o.start(tt); m.start(tt); o.stop(tt + 0.5); m.stop(tt + 0.5);
+    }
+  }
+  // great tit (shijūkara): "tsu-pii, tsu-pii, tsu-pii"
+  shijukara(pan = rr(-0.9, 0.9), vol = 0.035) {
+    const t = this.ac.currentTime, n = 2 + Math.floor(R() * 3), a = rr(4800, 5400), b = rr(3000, 3400);
+    for (let i = 0; i < n; i++) { const tt = t + i * 0.36; this.tone(a, a * 0.95, 0.06, vol, 'sine', pan, tt, 0.004); this.tone(b * 1.04, b, 0.13, vol * 0.9, 'sine', pan, tt + 0.09, 0.005); }
+  }
   crow(pan = rr(-0.9, 0.9), vol = 0.05) {
     const ac = this.ac, t = ac.currentTime, n = 1 + Math.floor(R() * 3);
     for (let i = 0; i < n; i++) {
@@ -172,7 +211,7 @@ function step(S, kind) {
 export const SCAPES = {
   // ---------- 1: Torii path on the mountain, morning ----------
   torii: {
-    hall: 0.35,
+    hall: 0.35, gain: 2.4,
     init(S) {
       S.wind = S.noise('pink', 'lowpass', 500, 0.5, 0.05);
       S.leaves = S.noise('pink', 'bandpass', 3200, 0.6, 0.012, 0.3);
@@ -185,7 +224,9 @@ export const SCAPES = {
       S.stream.g.gain.setTargetAtTime((info.near?.water || 0) * 0.02, S.ac.currentTime, 1);
     },
     events: {
-      birds: { every: [1.5, 6], fn: (S) => S.chirp(undefined, 0.035) },
+      birds: { every: [1.5, 6], fn: (S) => S.chirp(undefined, 0.045) },
+      hiyodori: { every: [9, 22], first: [3, 6], fn: (S) => S.hiyodori(undefined, 0.035) },
+      shijukara: { every: [12, 25], fn: (S) => S.shijukara(undefined, 0.03) },
       uguisu: { every: [14, 30], first: [4, 8], fn: (S) => S.uguisu() },
       crow: { every: [18, 40], fn: (S) => S.crow(undefined, 0.035) },
       bell: { every: [45, 70], first: [20, 30], fn: (S) => S.bell(rr(68, 76), 0.12, 14, rr(-0.5, 0.5), [[1, 1], [2.02, 0.5], [2.98, 0.3], [4.1, 0.25], [5.4, 0.12]], undefined, 0.5) },
@@ -195,7 +236,7 @@ export const SCAPES = {
   },
   // ---------- 2: Bamboo grove ----------
   bamboo: {
-    hall: 0.25,
+    hall: 0.25, gain: 3.4,
     init(S) {
       S.wind = S.noise('pink', 'lowpass', 400, 0.5, 0.04);
       S.rustle = S.noise('pink', 'bandpass', 2600, 0.5, 0.03);
@@ -216,14 +257,15 @@ export const SCAPES = {
     events: {
       knock: { every: [0.4, 3], fn: (S) => { if (R() > 0.2 + (S.gust || 0) * 0.8) return; const t = S.ac.currentTime, p = rr(-0.9, 0.9), f = rr(260, 520); const n = 1 + Math.floor(R() * 4); for (let i = 0; i < n; i++) S.knock(f * rr(0.95, 1.05), 0.03 * rr(0.5, 1), p, t + i * rr(0.08, 0.25), 0.22); } },
       creak: { every: [5, 14], fn: (S) => { const t = S.ac.currentTime; const { o, g } = S.tone(rr(90, 140), rr(110, 170), rr(0.6, 1.2), 0.008, 'sawtooth', rr(-0.8, 0.8), t, 0.2); } },
-      birds: { every: [3, 9], fn: (S) => S.chirp(undefined, 0.03) },
+      birds: { every: [3, 9], fn: (S) => S.chirp(undefined, 0.035) },
+      shijukara: { every: [15, 30], fn: (S) => S.shijukara(undefined, 0.025) },
       uguisu: { every: [25, 45], fn: (S) => S.uguisu(undefined, 0.05) },
     },
     steps: (S) => step(S, 'gravel'),
   },
   // ---------- 3: Garden with pond, shishi-odoshi, autumn afternoon ----------
   garden: {
-    hall: 0.3,
+    hall: 0.3, gain: 3.8,
     init(S) {
       S.water = S.noise('white', 'bandpass', 2600, 0.6, 0.012, 0.3);
       S.water2 = S.noise('pink', 'bandpass', 900, 0.8, 0.012, 0.3);
@@ -250,7 +292,7 @@ export const SCAPES = {
   },
   // ---------- 4: Local train at dusk ----------
   train: {
-    hall: 0.04, room: 0.25,
+    hall: 0.04, room: 0.25, gain: 2.2,
     init(S) {
       S.rumble = S.noise('brown', 'lowpass', 160, 0.7, 0.12);
       S.hiss = S.noise('pink', 'bandpass', 900, 0.4, 0.03);
@@ -302,33 +344,37 @@ export const SCAPES = {
         N.forEach((f, i) => { const tt = t + i * 0.24; S.bell(f, 0.03, 0.9, 0.5, [[1, 1], [2, 0.3], [3, 0.08]], tt, 0); S.tone(f / 2, f / 2, 0.3, 0.012, 'triangle', 0.5, tt, 0.01); });
       }
       if (what === 'doors') { S.burst(600, 0.7, 1.2, 0.05, 0, t, 'bandpass', 'pink', 0.2); S.knock(90, 0.06, 0, t + 1.3, 0.2); }
-      if (what === 'announce') { // a muffled voice-like murmur on the PA
-        for (let i = 0; i < 14; i++) { const tt = t + i * rr(0.12, 0.22); S.burst(rr(500, 1200), 4, rr(0.08, 0.16), 0.03, 0, tt, 'bandpass', 'pink', 0.02); }
+      if (what === 'announce') { // the conductor on the PA: "tsugi wa ... yūnagi desu"
+        const b1 = S.A.buf('ann1', (ac) => phraseBuffer(ac, { morae: 12, f0: 125, female: false, rate: 8, seed: 71 }));
+        const b2 = S.A.buf('ann2', (ac) => phraseBuffer(ac, { morae: 9, f0: 120, female: false, rate: 7.5, seed: 72 }));
+        const pa = [['highpass', 450, 0.7], ['lowpass', 3200, 0.7], ['peaking', 1800, 1]];
+        S.shot(b1, 0.07, 0, { filters: pa, t }); S.shot(b2, 0.07, 0, { filters: pa, t: t + b1.duration + 0.5 });
       }
     },
   },
   // ---------- 5: Izakaya alley, evening ----------
   alley: {
-    hall: 0.05, room: 0.35,
+    hall: 0.05, room: 0.35, gain: 1.9,
     init(S) {
-      S.hum = S.noise('brown', 'lowpass', 120, 0.7, 0.05);
-      S.babble = [0, 1, 2, 3].map((i) => S.noise('pink', 'bandpass', 500 + i * 300, 3, 0.0, (i - 1.5) * 0.5));
+      const A = S.A;
+      S.hum = S.noise('brown', 'lowpass', 120, 0.7, 0.03);
+      S.crowdNear = S.loop(A.buf('crowd1', (ac) => crowdBuffer(ac, { voices: 10, seed: 3 })), 0.12, { filter: 'lowpass', freq: 3800 });
+      S.crowdFar = S.loop(A.buf('crowd2', (ac) => crowdBuffer(ac, { voices: 14, seed: 8, sec: 17 })), 0.1, { filter: 'lowpass', freq: 1400 });
       S.sizzle = S.noise('white', 'highpass', 4000, 0.5, 0.0, 0.4);
-      S.fan = S.noise('pink', 'bandpass', 300, 2, 0.01, -0.5);
+      S.fan = S.noise('pink', 'bandpass', 300, 2, 0.008, -0.5);
     },
     update(S, dt, info) {
       const ac = S.ac, crowd = info.near?.crowd ?? 0.6;
-      S.babble.forEach((b, i) => {
-        const v = Math.max(0, Math.sin(S.t * (2.1 + i * 0.7) + i) * Math.sin(S.t * (0.7 + i * 0.3)) + 0.3);
-        b.g.gain.setTargetAtTime(v * 0.025 * crowd, ac.currentTime, 0.08);
-        b.f.frequency.setTargetAtTime(400 + i * 280 + Math.sin(S.t * (3 + i)) * 150, ac.currentTime, 0.08);
-      });
+      S.crowdNear.g.gain.setTargetAtTime(0.05 + crowd * 0.12, ac.currentTime, 0.6);
       const sz = info.near?.grill ?? 0;
       S.sizzle.g.gain.setTargetAtTime(sz * 0.012 * (0.7 + 0.3 * Math.sin(S.t * 13)), ac.currentTime, 0.05);
     },
     events: {
       clink: { every: [0.8, 3.5], fn: (S) => { const t = S.ac.currentTime, p = rr(-0.8, 0.8), f = rr(2500, 4200); S.bell(f, 0.012, 0.6, p, [[1, 1], [2.3, 0.5], [3.9, 0.2]], t, 4); if (R() < 0.5) S.bell(f * rr(0.9, 1.1), 0.01, 0.5, p, [[1, 1], [2.6, 0.4]], t + rr(0.05, 0.15), 3); } },
-      laugh: { every: [4, 10], fn: (S) => { const t = S.ac.currentTime, p = rr(-0.8, 0.8), f = rr(180, 300); const n = 3 + Math.floor(R() * 4); for (let i = 0; i < n; i++) { const tt = t + i * rr(0.13, 0.18); S.burst(f * 4, 5, 0.1, 0.02, p, tt, 'bandpass', 'pink', 0.02); S.tone(f * (1.1 - i * 0.03), f * 0.95, 0.12, 0.008, 'sawtooth', p, tt, 0.02); } } },
+      laugh: { every: [5, 12], fn: (S) => { const k = Math.floor(R() * 6); const b = S.A.buf('laugh' + k, (ac) => laughBuffer(ac, { seed: 20 + k, female: k % 2 === 0 })); S.shot(b, rr(0.02, 0.045), rr(-0.8, 0.8), { rate: rr(0.95, 1.05), filters: [['lowpass', 3500]] }); } },
+      // "irasshaimase!" – a cook calling out to passers-by
+      call: { every: [18, 40], first: [6, 12], fn: (S) => { const k = Math.floor(R() * 3); const b = S.A.buf('call' + k, (ac) => phraseBuffer(ac, { morae: 7, f0: 150 + k * 15, female: false, rate: 7, seed: 40 + k, rising: true })); S.shot(b, 0.05, rr(-0.6, 0.6), { filters: [['lowpass', 4000]] }); } },
+      kanpai: { every: [30, 60], first: [15, 30], fn: (S) => { const t = S.ac.currentTime, p = rr(-0.7, 0.7); for (let i = 0; i < 4; i++) { const b = S.A.buf('kp' + i, (ac) => phraseBuffer(ac, { morae: 4, f0: i % 2 ? 210 : 130, female: !!(i % 2), rate: 6, seed: 60 + i, rising: true })); S.shot(b, 0.025, p + rr(-0.2, 0.2), { t: t + rr(0, 0.15), filters: [['lowpass', 3200]] }); } for (let i = 0; i < 4; i++) S.bell(rr(2600, 4000), 0.012, 0.6, p, [[1, 1], [2.3, 0.5], [3.9, 0.2]], t + 0.9 + i * rr(0.02, 0.07), 4); } },
       dish: { every: [3, 8], fn: (S) => { const t = S.ac.currentTime; S.burst(rr(1500, 3000), 3, 0.08, 0.02, rr(-0.6, 0.6), t); } },
       bike: { every: [20, 40], fn: (S) => { const t = S.ac.currentTime; S.bell(2200, 0.02, 0.6, rr(-0.6, 0.6), [[1, 1], [2.1, 0.5]], t, 30); S.bell(2200, 0.02, 0.6, 0, [[1, 1], [2.1, 0.5]], t + 0.12, 30); } },
     },
@@ -344,21 +390,26 @@ export const SCAPES = {
   },
   // ---------- 6: Neon street in the rain ----------
   neon: {
-    hall: 0.18, room: 0.1,
+    hall: 0.16, room: 0.1, gain: 2.6,
     init(S) {
-      S.rain = S.noise('white', 'highpass', 1800, 0.5, 0.05);
-      S.rain2 = S.noise('pink', 'bandpass', 700, 0.5, 0.05);
-      S.city = S.noise('brown', 'lowpass', 140, 0.7, 0.06);
+      const A = S.A;
+      S.rain = S.loop(A.buf('rain', (ac) => rainBuffer(ac, {})), 0.3);
+      S.rainFar = S.loop(A.buf('rain', (ac) => rainBuffer(ac, {})), 0.15, { filter: 'lowpass', freq: 1500, rate: 0.7 });
+      S.umb = S.loop(A.buf('umb', (ac) => umbrellaBuffer(ac, {})), 0.12, { filter: 'lowpass', freq: 2500 });
+      S.crowd = S.loop(A.buf('crowd2', (ac) => crowdBuffer(ac, { voices: 14, seed: 8, sec: 17 })), 0.025, { filter: 'lowpass', freq: 1800 });
+      S.city = S.noise('brown', 'lowpass', 140, 0.7, 0.04);
       S.vend = S.osc('sine', 100, 0.0, 0.3);
     },
     update(S, dt, info) {
       const ac = S.ac, r = info.rain ?? 1;
-      S.rain.g.gain.setTargetAtTime(0.02 + r * 0.035, ac.currentTime, 0.5);
-      S.rain2.g.gain.setTargetAtTime(0.015 + r * 0.03, ac.currentTime, 0.5);
-      S.vend.g.gain.setTargetAtTime((info.near?.vending || 0) * 0.01, ac.currentTime, 0.3);
+      S.rain.g.gain.setTargetAtTime(0.1 + r * 0.22, ac.currentTime, 0.5);
+      S.umb.g.gain.setTargetAtTime(r * 0.12, ac.currentTime, 0.5);
+      S.vend.g.gain.setTargetAtTime((info.near?.vending || 0) * 0.008, ac.currentTime, 0.3);
+      S.crowd.g.gain.setTargetAtTime(0.04 + (info.near?.crossing || 0) * 0.08, ac.currentTime, 0.8);
     },
     events: {
-      drip: { every: [0.05, 0.4], fn: (S) => { const t = S.ac.currentTime, f = rr(1500, 4000); S.tone(f, f * 1.6, 0.04, 0.006, 'sine', rr(-0.9, 0.9), t, 0.002); } },
+      // heavy drops from gutters and awnings
+      drip: { every: [0.4, 2.0], fn: (S) => { const t = S.ac.currentTime, f = rr(500, 1400), p = rr(-0.9, 0.9); S.tone(f, f * 2.2, 0.05, 0.02, 'sine', p, t, 0.002); S.burst(3000, 1, 0.02, 0.01, p, t); } },
       car: { every: [6, 14], fn: (S) => { const t = S.ac.currentTime, dir = R() < 0.5 ? -1 : 1, ac = S.ac;
         const s = ac.createBufferSource(); s.buffer = S.A.pink; const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 0.5; const g = ac.createGain();
         f.frequency.setValueAtTime(600, t); f.frequency.linearRampToValueAtTime(1800, t + 2); f.frequency.linearRampToValueAtTime(500, t + 4.5);

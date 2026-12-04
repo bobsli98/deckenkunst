@@ -60,7 +60,7 @@ export default {
         shelfG.push(place(sh, [fx + k * (depth - 0.02), 1.15, zc], -k * Math.PI / 2));
         // customers at the counter (seen from behind)
         const n = R.int(0, Math.floor(w / 0.8));
-        for (let j = 0; j < n; j++) people.push({ x: fx + k * 1.05, y: 0.2, z: zc - w / 2 + 0.5 + j * 0.75 + R.range(-0.1, 0.1), ry: k > 0 ? Math.PI / 2 : -Math.PI / 2, s: 1, sy: 0.85, v: R.int(0, 3) });
+        for (let j = 0; j < n; j++) people.push({ x: fx + k * 1.15, y: 0.22, z: zc - w / 2 + 0.5 + j * 0.75 + R.range(-0.1, 0.1), ry: (k > 0 ? Math.PI / 2 : -Math.PI / 2) + R.range(-0.25, 0.25), s: R.range(0.95, 1.05), v: R.int(0, 5) });
         lights.push({ x: fx + k * 0.3, z: zc, r: 2.0, color: [1.0, 0.6, 0.3], i: 1.3 });
         // noren across the door opening
         const nw = Math.min(w - 0.5, 2.2), nor = new THREE.PlaneGeometry(nw, 0.85);
@@ -158,7 +158,7 @@ export default {
     root.add(new THREE.Mesh(mergeGeometries(shelfG), new THREE.MeshBasicMaterial({ map: shTex, color: new THREE.Color(1.3, 1.1, 0.9), toneMapped: false })));
     const wt = windowsTex(R() * 1e4 | 0, { cols: 2, rows: 1, lit: 0.6 });
     root.add(new THREE.Mesh(mergeGeometries(winG), new THREE.MeshBasicMaterial({ map: wt, color: new THREE.Color(1.6, 1.4, 1.2), toneMapped: false })));
-    const pv = [0, 1, 2, 3].map((i) => personGeo(R, { coat: ['#2a2c33', '#4a3a2e', '#5a5a60', '#1e2a3a'][i] }));
+    const pv = [0, 1, 2, 3, 4, 5].map((i) => personGeo(R, { pose: 'sit', coat: ['#2a2c33', '#4a3a2e', '#5a5a60', '#1e2a3a', '#e8e4dc', '#3a4a5a'][i], style: i === 4 ? 'jacket' : null }));
     const pm = stdMat({ roughness: 0.8, glow: 1 });
     pv.forEach((g, i) => { const l = people.filter((p) => p.v === i); if (l.length) root.add(instanced(g, pm, l, { shadow: false })); });
 

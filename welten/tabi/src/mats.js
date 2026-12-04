@@ -31,14 +31,16 @@ float fb3(vec3 p){ return vn3(p)*0.55 + vn3(p*2.03)*0.28 + vn3(p*4.1)*0.17; }
  *  refl: planar reflection strength (0 = none), reflRough, wet: puddle mask strength
  */
 export function stdMat(opts = {}) {
-  const { wind = 0, windH = 4, windF = 1, detail = 0, detailScale = 1, glow = 0, refl = 0, reflRough = 0.02, wet = 0, rainRipple = 0, waterAlpha = 0, reflBase = 0.35, ...p } = opts;
+  const { wind = 0, windH = 4, windF = 1, detail = 0, detailScale = 1, glow = 0, refl = 0, reflRough = 0.02, wet = 0, rainRipple = 0, waterAlpha = 0, reflBase = 0.35, windows = null, ...p } = opts;
   const m = new THREE.MeshStandardMaterial({ vertexColors: p.vertexColors !== undefined ? p.vertexColors : true, roughness: 0.85, metalness: 0, ...p });
-  const key = `w${wind > 0 ? 1 : 0}d${detail > 0 ? 1 : 0}g${glow > 0 ? 1 : 0}r${refl > 0 ? 1 : 0}`;
+  const key = `w${wind > 0 ? 1 : 0}d${detail > 0 ? 1 : 0}g${glow > 0 ? 1 : 0}r${refl > 0 ? 1 : 0}win${windows ? 1 : 0}`;
+  const W = windows ? { cell: [1.25, 3.1], y0: 4.2, lit: 0.45, str: 1.2, warm: 0.6, ...windows } : null;
   m.userData.patch = { wind, windH, windF, detail, detailScale, glow, refl, reflRough, wet, rainRipple };
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.uniforms.uWindAmp = { value: wind }; sh.uniforms.uWindH = { value: windH }; sh.uniforms.uWindF = { value: windF };
     sh.uniforms.uDetail = { value: detail }; sh.uniforms.uDetailScale = { value: detailScale }; sh.uniforms.uGlowAmt = { value: glow };
+    if (W) { sh.uniforms.uWinCell = { value: new THREE.Vector2(...W.cell) }; sh.uniforms.uWinY0 = { value: W.y0 }; sh.uniforms.uWinLit = { value: W.lit }; sh.uniforms.uWinStr = { value: W.str }; sh.uniforms.uWinWarm = { value: W.warm }; }
     sh.uniforms.uReflAmt = { value: refl }; sh.uniforms.uReflRough = { value: reflRough }; sh.uniforms.uWet = { value: wet }; sh.uniforms.uRipple = { value: rainRipple };
     m.userData.shader = sh;
     sh.vertexShader = sh.vertexShader
@@ -66,6 +68,7 @@ export function stdMat(opts = {}) {
       .replace('#include <common>', `#include <common>
         uniform float uTime, uDetail, uDetailScale, uGlowAmt, uGlowStr, uGlowH, uReflAmt, uReflRough, uWet, uRipple, uRain;
         uniform sampler2D uGlow, uRefl; uniform vec4 uGlowBox; uniform vec2 uScreen; varying vec3 vWPos;
+        ${W ? 'uniform vec2 uWinCell; uniform float uWinY0, uWinLit, uWinStr, uWinWarm;' : ''}
         ${NOISE}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         ${detail > 0 ? `{ float n = fb3(vWPos * uDetailScale); float n2 = vn3(vWPos * uDetailScale * 7.0);
@@ -75,6 +78,35 @@ export function stdMat(opts = {}) {
         ${wet > 0 ? `{ float pn = fb3(vec3(vWPos.xz * 0.35, 0.0)); wetMask = smoothstep(0.5 - uWet * 0.25, 0.56 - uWet * 0.2, pn);
            roughnessFactor = mix(roughnessFactor, 0.06, wetMask); diffuseColor.rgb *= mix(1.0, 0.55, wetMask); }` : ''}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        ${W ? `{ // procedural facade: floor slabs and a grid of windows, some lit, varying per ~8 m stretch
+          vec3 wn = inverseTransformDirection(normal, viewMatrix);
+          if (abs(wn.y) < 0.4 && vWPos.y > uWinY0) {
+            bool alongZ = abs(wn.x) > abs(wn.z);
+            float u = alongZ ? vWPos.z : vWPos.x, side = alongZ ? sign(wn.x) * 3.0 + floor(vWPos.x * 0.25) : sign(wn.z) * 5.0 + floor(vWPos.z * 0.25);
+            float blk = floor(u / 8.0);
+            float b1 = h31(vec3(blk, side, 1.0)), b2 = h31(vec3(blk, side, 2.0)), b3 = h31(vec3(blk, side, 3.0));
+            vec2 cs = uWinCell * vec2(0.8 + b1 * 0.6, 0.9 + b2 * 0.25);
+            vec2 q = vec2(u, vWPos.y - uWinY0) / cs; vec2 cell = floor(q), f = fract(q);
+            float mx = 0.1 + b3 * 0.12, my = 0.2 + b1 * 0.08;
+            float inWin = step(mx, f.x) * step(f.x, 1.0 - mx) * step(my, f.y) * step(f.y, 0.86);
+            float mull = step(abs(f.x - 0.5), 0.018) * inWin;
+            float slab = step(f.y, 0.07) * (1.0 - inWin);
+            float r = h31(vec3(cell + vec2(side * 17.0, 0.0), 4.0));
+            float litRatio = uWinLit * (0.5 + b2);
+            float lit = step(r, litRatio);
+            float warm = step(h31(vec3(blk, side, 6.0)), uWinWarm);
+            vec3 wc = mix(vec3(0.8, 0.9, 1.0), vec3(1.0, 0.78, 0.52), warm * step(0.3, h31(vec3(cell, 8.0)))) * mix(0.3, 1.0, h31(vec3(cell, 9.0)));
+            // curtains / blinds and a soft gradient inside each pane
+            float blind = step(0.6, h31(vec3(cell, 12.0))) * step(0.5, fract(f.y * 9.0));
+            wc *= (1.0 - blind * 0.55) * (0.75 + 0.35 * f.y);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.06, 0.08), inWin);
+            diffuseColor.rgb *= 1.0 - slab * 0.35;
+            roughnessFactor = mix(roughnessFactor, 0.15, inWin);
+            // unlit panes faintly pick up the glow of the street so the grid still reads
+            totalEmissiveRadiance += (wc * lit * uWinStr * (1.0 - mull) + vec3(0.025, 0.022, 0.035) * (1.0 - lit)) * inWin;
+            totalEmissiveRadiance += diffuseColor.rgb * vec3(0.10, 0.08, 0.12) * (1.0 - inWin);
+          }
+        }` : ''}
         ${glow > 0 ? `{ vec2 gu = (vWPos.xz - uGlowBox.xy) * uGlowBox.zw;
            vec3 gl = texture2D(uGlow, gu).rgb;
            float hf = exp(-max(vWPos.y - uGlowH, 0.0) * 0.35);

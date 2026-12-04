@@ -143,23 +143,42 @@ export function shrineGeo(R, { w = 6, d = 4.5, h = 3.0 } = {}) {
 }
 
 // five-storey pagoda
-export function pagodaGeo({ h = 30, color = '#c0442a', roof = '#2f3236' } = {}) {
-  const b = new Builder(); const levels = 5;
-  b.add(boxB(9, 1.2, 9), COL.stoneDark);
-  let y = 1.2, w = 7;
-  for (let i = 0; i < levels; i++) {
-    const lh = (h * 0.62) / levels;
-    b.add(boxB(w * 0.72, lh * 0.75, w * 0.72), i % 2 ? COL.plaster : color, [0, y, 0]);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.add(boxB(0.3, lh * 0.75, 0.3), color, [sx * w * 0.36, y, sz * w * 0.36]);
-    b.add(boxB(w * 0.74, lh * 0.08, w * 0.74), color, [0, y + lh * 0.35, 0]);
-    const rr = new THREE.ConeGeometry(w * 0.95, lh * 0.45, 4, 1, true); rr.rotateY(Math.PI / 4); rr.translate(0, lh * 0.225, 0);
-    b.add(rr, roof, [0, y + lh * 0.72, 0]);
-    b.add(boxB(w * 1.3, 0.25, w * 1.3), roof, [0, y + lh * 0.7, 0], [0, 0, 0], [1, 1, 1]);
-    y += lh; w *= 0.88;
+// hip roof with upturned corners: square of side `size`, rising `rise` to the centre (base at y=0, open underneath)
+export function hipRoofGeo(size, rise, curl = 0.35, segs = 14) {
+  const g = new THREE.PlaneGeometry(size, size, segs, segs); g.rotateX(-Math.PI / 2);
+  const p = g.attributes.position, h = size / 2;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i) / h, z = p.getZ(i) / h, d = Math.max(Math.abs(x), Math.abs(z));
+    // concave slope (steeper near the ridge) plus corners that sweep upwards
+    const y = rise * Math.pow(Math.max(0, 1 - d), 1.35) + rise * curl * Math.pow(Math.min(1, Math.abs(x) * Math.abs(z)), 2.2);
+    p.setY(i, y);
   }
-  // sorin spire
-  b.add(cylB(0.18, 0.25, h * 0.36, 8), '#7a6a40', [0, y, 0]);
-  for (let k = 0; k < 9; k++) b.add(cylB(0.55, 0.55, 0.12, 12), '#8a7848', [0, y + 1 + k * (h * 0.3 / 9), 0]);
+  g.computeVertexNormals();
+  return g;
+}
+
+// five-storey pagoda: vermilion body, white panels, wide dark roofs with upturned eaves, bronze spire
+export function pagodaGeo({ h = 30, color = '#b8401f', roof = '#2c3034' } = {}) {
+  const b = new Builder(); const levels = 5, s = h / 30;
+  b.add(boxB(11 * s, 1.3 * s, 11 * s), COL.stoneDark, [0, 0, 0], [0, 0, 0], [1, 1, 1], { jitter: 0.06 });
+  let y = 1.3 * s, w = 6.8 * s;
+  const lh = 3.7 * s;
+  for (let i = 0; i < levels; i++) {
+    const bh = lh * 0.55;
+    b.add(boxB(w, bh, w), color, [0, y, 0]);
+    // white wall panels between the posts
+    for (const [rx, rz] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) b.add(boxB(rz ? w * 0.3 : 0.04, bh * 0.6, rx ? w * 0.3 : 0.04), '#ece4d4', [rx * (w / 2 + 0.01) + (rz ? w * 0.27 : 0), y + bh * 0.2, rz * (w / 2 + 0.01) + (rx ? w * 0.27 : 0)]);
+    // bracket band and roof
+    b.add(boxB(w * 1.12, lh * 0.1, w * 1.12), color, [0, y + bh, 0]);
+    const rs = w * 2.25 + 1.6 * s;
+    b.add(hipRoofGeo(rs, lh * 0.42, 0.55), roof, [0, y + bh + lh * 0.05, 0]);
+    b.add(boxB(rs * 0.97, lh * 0.06, rs * 0.97), '#1c1f22', [0, y + bh + lh * 0.02, 0]); // roof underside
+    y += lh; w *= 0.86;
+  }
+  // sorin spire with nine rings
+  b.add(cylB(0.22 * s, 0.3 * s, h * 0.3, 8), '#6a5a34', [0, y - lh * 0.4, 0]);
+  for (let k = 0; k < 9; k++) b.add(cylB(0.6 * s, 0.6 * s, 0.14 * s, 12), '#8a7848', [0, y + k * (h * 0.22 / 9), 0]);
+  b.add(new THREE.SphereGeometry(0.4 * s, 10, 8), '#8a7848', [0, y + h * 0.25, 0]);
   return b.build();
 }
 
@@ -252,23 +271,70 @@ export function parasolGeo({ r = 1.6, h = 2.4, color = '#c8241a' } = {}) {
   return b.build();
 }
 
-// a seated / walking person silhouette (simple, stylised), base at y=0, facing +z
-export function personGeo(R, { coat = '#2a2c33', pants = '#1c1d22', skin = '#d9b49a', hair = '#16120f', h = 1.7 } = {}) {
-  const b = new Builder(), s = h / 1.7;
-  b.add(cylB(0.07 * s, 0.06 * s, 0.82 * s, 6), pants, [-0.09 * s, 0, 0]);
-  b.add(cylB(0.07 * s, 0.06 * s, 0.82 * s, 6), pants, [0.09 * s, 0, 0]);
-  b.add(cylB(0.2 * s, 0.17 * s, 0.62 * s, 8), coat, [0, 0.8 * s, 0], [0, 0, 0], [1, 1, 0.7]);
-  b.add(new THREE.SphereGeometry(0.2 * s, 8, 6), coat, [0, 1.38 * s, 0], [0, 0, 0], [1, 0.45, 0.7]);
-  b.add(cylB(0.05 * s, 0.05 * s, 0.08 * s, 6), skin, [0, 1.43 * s, 0]);
-  b.add(new THREE.SphereGeometry(0.11 * s, 10, 8), skin, [0, 1.58 * s, 0.01 * s], [0, 0, 0], [0.9, 1.1, 1]);
-  b.add(new THREE.SphereGeometry(0.115 * s, 10, 8, 0, TAU, 0, Math.PI * 0.55), hair, [0, 1.6 * s, -0.01 * s]);
-  for (const sx of [-1, 1]) b.add(cylB(0.05 * s, 0.06 * s, 0.6 * s, 6), coat, [sx * 0.23 * s, 0.82 * s, 0], [0, 0, sx * 0.08]);
+// A stylised person, base at y=0, facing +z.
+//  style: 'coat' (long coat), 'jacket', 'skirt'; pose: 'stand', 'sit' (on a seat at y≈0.45) or a walk phase -1..1 (stride)
+//  bag: shoulder bag; arm: 'down' | 'umbrella' (right forearm raised forward to hold an umbrella)
+export function personGeo(R, { coat = '#2a2c33', pants = '#1c1d22', skin = '#d9b49a', hair = '#16120f', shoes = '#121214', h = 1.7, style = null, pose = 'stand', bag = null, arm = 'down', longHair = null } = {}) {
+  const b = new Builder(), s = h / 1.7, sit = pose === 'sit', stride = typeof pose === 'number' ? pose : 0;
+  style = style || (R() < 0.3 ? 'skirt' : R() < 0.5 ? 'jacket' : 'coat');
+  longHair = longHair ?? (style === 'skirt' ? R() < 0.7 : R() < 0.1);
+  const hipY = 0.86 * s;
+  // legs: thigh + shin as tapered cylinders, rotated at the hip (and knee when seated)
+  for (const side of [-1, 1]) {
+    const x = side * 0.09 * s;
+    if (sit) {
+      const thigh = cylB(0.075 * s, 0.065 * s, 0.44 * s, 7); thigh.rotateX(Math.PI / 2);
+      b.add(thigh, pants, [x, 0.45, 0.0]);
+      b.add(cylB(0.055 * s, 0.065 * s, 0.45, 7), pants, [x, 0.0, 0.42 * s]);
+      b.add(boxB(0.09 * s, 0.07, 0.24 * s), shoes, [x, 0, 0.48 * s]);
+    } else {
+      const a = stride * side * 0.32;
+      const leg = new Builder();
+      leg.add(cylB(0.055 * s, 0.075 * s, hipY, 7), pants, [0, 0, 0]);
+      leg.add(boxB(0.095 * s, 0.07 * s, 0.25 * s), shoes, [0, 0, 0.05 * s]);
+      const lg = leg.build(); lg.translate(0, -hipY, 0); lg.rotateX(-a); lg.translate(x, hipY, 0);
+      b.add(lg, '#ffffff', [0, 0, 0], [0, 0, 0], [1, 1, 1], { keepColor: true });
+    }
+  }
+  // torso as a lathe: hip – waist – chest – shoulders – neck
+  const coatLen = style === 'coat' ? 0.45 : style === 'skirt' ? 0.32 : 0.05;
+  const pts = [[0.001, hipY - coatLen * s], [(style === 'coat' ? 0.2 : style === 'skirt' ? 0.24 : 0.17) * s, hipY - coatLen * s], [0.17 * s, hipY], [0.155 * s, hipY + 0.17 * s], [0.18 * s, hipY + 0.38 * s], [0.2 * s, hipY + 0.5 * s], [0.13 * s, hipY + 0.57 * s], [0.05 * s, hipY + 0.6 * s], [0.001, hipY + 0.6 * s]];
+  const torso = new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 10);
+  torso.scale(1, 1, 0.66);
+  if (sit) { torso.translate(0, 0.45 - hipY, -0.02); }
+  b.add(torso, style === 'skirt' ? coat : coat);
+  if (style === 'skirt') b.add(cylB(0.19 * s, 0.25 * s, 0.32 * s, 10), pants === '#1c1d22' ? '#3a3040' : pants, [0, (sit ? 0.45 : hipY) - 0.32 * s, sit ? 0.12 : 0], [sit ? 1.2 : 0, 0, 0], [1, 1, 0.75]);
+  const top = (sit ? 0.45 : hipY) + 0.6 * s;
+  // arms: upper + forearm, swinging opposite to the legs
+  for (const side of [-1, 1]) {
+    const arm2 = new Builder(), L1 = 0.3 * s, L2 = 0.28 * s;
+    arm2.add(cylB(0.05 * s, 0.06 * s, L1, 6), coat, [0, -L1, 0]);
+    const raise = arm === 'umbrella' && side === 1;
+    const fore = new Builder(); fore.add(cylB(0.04 * s, 0.05 * s, L2, 6), coat, [0, -L2, 0]); fore.add(new THREE.SphereGeometry(0.045 * s, 6, 5), skin, [0, -L2 - 0.03 * s, 0]);
+    const fg = fore.build(); fg.rotateX(raise ? -1.45 : sit ? -1.2 : -0.15); fg.translate(0, -L1, 0);
+    arm2.add(fg, '#fff', [0, 0, 0], [0, 0, 0], [1, 1, 1], { keepColor: true });
+    const ag = arm2.build(); ag.rotateZ(side * 0.09); ag.rotateX(raise ? -0.35 : stride * side * -0.35 + (sit ? -0.3 : 0)); ag.translate(side * 0.2 * s, top - 0.06 * s, 0);
+    b.add(ag, '#fff', [0, 0, 0], [0, 0, 0], [1, 1, 1], { keepColor: true });
+  }
+  // neck, head, hair
+  b.add(cylB(0.045 * s, 0.05 * s, 0.1 * s, 6), skin, [0, top - 0.03 * s, 0]);
+  const hy = top + 0.17 * s;
+  b.add(new THREE.SphereGeometry(0.1 * s, 12, 9), skin, [0, hy, 0.01 * s], [0, 0, 0], [0.88, 1.12, 1]);
+  b.add(new THREE.SphereGeometry(0.108 * s, 12, 9, 0, TAU, 0, Math.PI * 0.5), hair, [0, hy + 0.01 * s, -0.012 * s], [-0.25, 0, 0], [0.95, 1.12, 1.05]);
+  if (longHair) b.add(cylB(0.09 * s, 0.11 * s, 0.26 * s, 9), hair, [0, hy - 0.24 * s, -0.04 * s], [0, 0, 0], [1, 1, 0.6]);
+  if (bag) { const bg = boxB(0.08 * s, 0.24 * s, 0.3 * s); b.add(bg, bag, [-0.24 * s, (sit ? 0.45 : hipY) - 0.05 * s, 0.02]); }
   return b.build();
 }
 export function umbrellaGeo({ color = '#e8e8ea', r = 0.55, clear = false } = {}) {
   const b = new Builder();
-  b.add(cylB(0.012, 0.012, 0.85, 5), '#333', [0, 0, 0]);
-  const c = new THREE.ConeGeometry(r, 0.28, 8, 1, true); c.translate(0, 0.14, 0);
-  b.add(c, color, [0, 0.82, 0]);
+  b.add(cylB(0.008, 0.008, 0.95, 5), '#2a2a2a', [0, 0, 0]);
+  b.add(new THREE.TorusGeometry(0.035, 0.008, 4, 8, Math.PI), '#2a2a2a', [0.035, 0, 0], [0, 0, Math.PI]);
+  // canopy: 8 panels sagging between the ribs
+  const N = 8, prof = [];
+  for (let i = 0; i <= 6; i++) { const u = i / 6; prof.push(new THREE.Vector2(r * u, 0.3 * (1 - u * u) - 0.02)); }
+  const c = new THREE.LatheGeometry(prof.reverse(), N); c.translate(0, 0.66, 0);
+  b.add(c, color);
+  for (let i = 0; i < N; i++) { const a = (i / N) * TAU; b.add(cylB(0.006, 0.006, 0.04, 3), '#222', [Math.cos(a) * r, 0.62, Math.sin(a) * r]); }
+  b.add(cylB(0.012, 0.004, 0.08, 5), '#222', [0, 0.96, 0]);
   return b.build();
 }

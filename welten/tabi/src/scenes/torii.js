@@ -13,7 +13,7 @@ export default {
   title: { jp: '千本鳥居', de: 'Tausend Tore', sub: 'Morgen am Berg der Füchse', hanko: '朝' },
   build(ctx) {
     const R = ctx.R, root = new THREE.Group();
-    const sunDir = new THREE.Vector3(0.42, 0.3, -0.86).normalize();
+    const sunDir = new THREE.Vector3(0.78, 0.34, -0.52).normalize();
 
     // ---------------- path ----------------
     const pts = [[0, 0, 14], [0, 0, -6], [1, 0.4, -24], [4, 1.5, -40], [8, 3.5, -60], [6, 5.8, -80], [0, 8, -98], [-6, 10, -114], [-9, 11.2, -130], [-8, 12, -146],
@@ -30,7 +30,7 @@ export default {
     const sideOf = (s) => path.side(s);
 
     // ---------------- terrain ----------------
-    const valleyY = -34;
+    const valleyY = -6;
     const groundH = (x, z) => {
       const f = field.sample(x, z);
       let h = f.h + Math.min(f.d, 60) * 0.32 + (fbm(x * 0.04, z * 0.04, 4) - 0.5) * 6 * smooth(3, 14, f.d);
@@ -38,7 +38,7 @@ export default {
       // the drop beyond the viewpoint
       const ex = x - endP.x, ez = z - endP.z, ahead = ex * endT.x + ez * endT.z;
       if (ahead > -12) h = lerp(h, Math.min(h, endP.y - 0.15 + Math.max(0, -ahead) * 0.05), smooth(-12, -2, ahead));
-      if (ahead > 3.5) h = Math.max(valleyY, Math.min(h, endP.y - 0.15 - (ahead - 3.5) * 2.4 - (ahead - 3.5) ** 2 * 0.015));
+      if (ahead > 5.2) h = Math.max(valleyY, Math.min(h, endP.y - 0.15 - (ahead - 5.2) * 2.6 - (ahead - 5.2) ** 2 * 0.015));
       return h;
     };
     const cG = new THREE.Color(), cMoss = new THREE.Color('#4d5e2c'), cDirt = new THREE.Color('#5a4a36'), cLeaf = new THREE.Color('#6b5434'), cStone = new THREE.Color('#8f8a80');
@@ -59,7 +59,7 @@ export default {
       const p = new THREE.Vector3(), sd = new THREE.Vector3();
       for (let i = 0; i <= segs; i++) {
         const s = (i / segs) * L; path.at(s, p); path.side(s, sd);
-        const w = s > L - 14 ? W + smooth(L - 14, L - 6, s) * 4 : s < 30 ? W + 0.8 : W;
+        const w = s > L - 14 ? W + smooth(L - 14, L - 6, s) * 5 : s < 30 ? W + 0.8 : W;
         pos.push(p.x - sd.x * w, p.y + 0.02, p.z - sd.z * w, p.x + sd.x * w, p.y + 0.02, p.z + sd.z * w);
         uv.push(0, s / 2.2, w / 1.1, s / 2.2);
         if (i < segs) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
@@ -71,7 +71,7 @@ export default {
 
     // ---------------- torii tunnels ----------------
     const tGeo = toriiGeo({ h: 2.75, span: 1.95, r: 0.12 });
-    const tMat = stdMat({ roughness: 0.6, detail: 0.35, detailScale: 2.2, side: THREE.DoubleSide }); tMat.emissive = new THREE.Color('#ff4a1a').multiplyScalar(0.16);
+    const tMat = stdMat({ roughness: 0.6, detail: 0.35, detailScale: 2.2, side: THREE.DoubleSide }); tMat.emissive = new THREE.Color('#ff4a1a').multiplyScalar(0.07);
     const tl = [];
     const shu = [new THREE.Color('#ff6a2e'), new THREE.Color('#f5592a'), new THREE.Color('#ff7a40'), new THREE.Color('#ee5524')];
     for (const [a, b] of [tun1, tun2]) {
@@ -145,13 +145,14 @@ export default {
     {
       const sd = path.side(L), ry = Math.atan2(endT.x, endT.z);
       const fb = new Builder();
-      // low stone fence (tamagaki) along the edge
-      for (let i = -9; i <= 9; i++) {
-        const x = i * 0.9; fb.add(boxB(0.2, 0.72, 0.2), '#8a867c', [x, 0, 0], [0, 0, 0], [1, 1, 1], { jitter: 0.1 });
-      }
-      fb.add(boxB(17, 0.14, 0.28), '#8e8a80', [0, 0.72, 0]); fb.add(boxB(17, 0.1, 0.18), '#8e8a80', [0, 0.32, 0]);
+      // a low stone kerb at the edge and one last torii that frames the view
+      for (let i = -9; i <= 9; i++) if (Math.abs(i) > 2 || R.chance(0.3)) fb.add(new THREE.IcosahedronGeometry(R.range(0.35, 0.7), 1), R.pick(['#3c5424', '#46602a', '#5a5a4a', '#4a5a30']), [i * 1.0 + R.range(-0.3, 0.3), 0.05, R.range(-0.4, 0.4)], [0, R.range(0, 3), 0], [1.2, R.range(0.35, 0.6), 1], { jitter: 0.25 });
       const fence = new THREE.Mesh(fb.build(), stdMat({ detail: 0.5, detailScale: 3 })); fence.castShadow = fence.receiveShadow = true;
-      const fp = endP.clone().addScaledVector(endT, 3.2); fence.position.set(fp.x, endP.y - 0.05, fp.z); fence.rotation.y = ry; root.add(fence);
+      const fp = endP.clone().addScaledVector(endT, 5.3); fence.position.set(fp.x, endP.y - 0.05, fp.z); fence.rotation.y = ry; root.add(fence);
+      { const pv = new THREE.Mesh(new THREE.PlaneGeometry(9, 9).rotateX(-Math.PI / 2), stdMat({ map: pavingTex(R() * 1000 | 0), vertexColors: false, color: '#c9c2b4', roughness: 0.95, detail: 0.3, detailScale: 1.5 }));
+        pv.material.map.repeat.set(4, 4); const c0 = endP.clone().addScaledVector(endT, 0.6); pv.position.set(c0.x, endP.y + 0.025, c0.z); pv.rotation.y = ry; pv.receiveShadow = true; root.add(pv); }
+      const lastT = new THREE.Mesh(toriiGeo({ h: 4.3, span: 3.7, r: 0.19, seg: 14 }), stdMat({ roughness: 0.55, detail: 0.3, detailScale: 2 })); lastT.castShadow = true;
+      const tp = endP.clone().addScaledVector(endT, 3.3); lastT.position.set(tp.x, endP.y - 0.05, tp.z); lastT.rotation.y = ry; root.add(lastT);
       // tea bench with red cloth and parasol
       const bb = new Builder();
       bb.add(boxB(2.2, 0.45, 0.85), COL.woodDark); bb.add(boxB(2.3, 0.05, 0.95), '#b5261c', [0, 0.45, 0]); bb.add(boxB(0.18, 0.4, 0.97), '#b5261c', [1.08, 0.12, 0]);
@@ -217,7 +218,7 @@ export default {
       const lists = [[], [], [], []];
       const fwd = new THREE.Vector3(endT.x, 0, endT.z).normalize(), rt = new THREE.Vector3(-fwd.z, 0, fwd.x);
       for (let i = 0; i < 1300; i++) {
-        const a = R.range(-1.2, 1.2), d = R.range(110, 750);
+        const a = R.range(-1.2, 1.2), d = R.range(70, 750);
         const gx = Math.round((Math.sin(a) * d) / 14) * 14, gz = Math.round((Math.cos(a) * d) / 14) * 14;
         const x = endP.x + rt.x * gx + fwd.x * gz, z = endP.z + rt.z * gx + fwd.z * gz;
         if (groundH(x, z) > valleyY + 1) continue;
@@ -227,9 +228,19 @@ export default {
       const tt2 = []; for (let i = 0; i < 500; i++) { const a = R.range(-1.2, 1.2), d = R.range(90, 700); const x = endP.x + rt.x * Math.sin(a) * d + fwd.x * Math.cos(a) * d, z = endP.z + rt.z * Math.sin(a) * d + fwd.z * Math.cos(a) * d; tt2.push({ x, y: valleyY, z, ry: R() * 6, s: R.range(1.5, 2.6), color: new THREE.Color().setHSL(R.range(0.22, 0.32), 0.35, R.range(0.35, 0.5)) }); }
       root.add(instanced(broadV[0].trunk, trunkMat, tt2, { shadow: false, receive: false })); root.add(instanced(broadV[0].crown, bf.m, tt2, { shadow: false, receive: false }));
       lists.forEach((l, i) => root.add(instanced(hv[i], hm, l, { shadow: false, receive: false })));
-      const pg = new THREE.Mesh(pagodaGeo({ h: 44 }), stdMat({ side: THREE.DoubleSide }));
-      const pp = endP.clone().addScaledVector(fwd, 150).addScaledVector(rt, -28); pg.position.set(pp.x, valleyY, pp.z); pg.rotation.y = 0.3; root.add(pg);
-      pagodaAt.copy(pg.position).add(new THREE.Vector3(0, 22, 0));
+      const pg = new THREE.Mesh(pagodaGeo({ h: 38 }), stdMat({ side: THREE.DoubleSide })); pg.castShadow = true;
+      const pp = endP.clone().addScaledVector(fwd, 88).addScaledVector(rt, -12), hillTop = valleyY + 13;
+      pg.position.set(pp.x, hillTop - 0.5, pp.z); pg.rotation.y = 0.3; root.add(pg);
+      pagodaAt.copy(pg.position).add(new THREE.Vector3(0, 15, 0));
+      // the temple hill: a wooded mound with a hall beside the pagoda
+      const hill = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), stdMat({ vertexColors: false, color: '#5a6a3a', detail: 0.6, detailScale: 0.15 }));
+      hill.scale.set(46, 13.5, 38); hill.position.set(pp.x, valleyY - 0.5, pp.z); root.add(hill);
+      const ht = [];
+      for (let i = 0; i < 90; i++) { const a = R.range(0, 6.28), r = Math.sqrt(R()) * 0.95; const x = pp.x + Math.cos(a) * r * 46, z = pp.z + Math.sin(a) * r * 38; if (Math.hypot(x - pp.x, z - pp.z) < 19) continue; const y = valleyY - 0.5 + 13.5 * Math.sqrt(Math.max(0, 1 - r * r)); ht.push({ x, y, z, ry: R() * 6, s: R.range(0.8, 1.25), color: new THREE.Color().setHSL(R.range(0.2, 0.3), 0.4, R.range(0.4, 0.55)) }); }
+      root.add(instanced(broadV[1].trunk, trunkMat, ht, { shadow: false })); root.add(instanced(broadV[1].crown, bf.m, ht, { shadow: false }));
+      { const hb = new Builder(); hb.add(boxB(14, 5, 10), '#7a4a30'); hb.add(boxB(14.4, 0.6, 10.4), '#ece6d8', [0, 1.2, 0]); const hm2 = new THREE.Mesh(hb.build(), stdMat({}));
+        const hp = pp.clone().addScaledVector(rt, 13).addScaledVector(fwd, 4); hm2.position.set(hp.x, hillTop - 1, hp.z); hm2.rotation.y = Math.atan2(fwd.x, fwd.z); root.add(hm2);
+        const rb = new Builder(); roofInto2(rb, 14, 10); const rm = new THREE.Mesh(rb.build(), stdMat({})); rm.position.set(hp.x, hillTop + 4, hp.z); rm.rotation.y = hm2.rotation.y; root.add(rm); }
       // big temple roofs among the houses
       for (let k = 0; k < 4; k++) {
         const b = new Builder(); const tw = R.range(16, 26), td = R.range(12, 18);
@@ -246,9 +257,9 @@ export default {
       ] }));
       const ct = cloudTex(R() * 100 | 0);
       root.add(mistSheets([
-        { x: endP.x + fwd.x * 300, y: valleyY + 8, z: endP.z + fwd.z * 300, w: 900, d: 500, o: 0.35 },
-        { x: endP.x + fwd.x * 500 - rt.x * 200, y: valleyY + 18, z: endP.z + fwd.z * 500, w: 900, d: 600, o: 0.3, r: 1 },
-        { x: endP.x + fwd.x * 150 + rt.x * 120, y: valleyY + 4, z: endP.z + fwd.z * 150 + rt.z * 120, w: 400, d: 300, o: 0.35, r: 2 },
+        { x: endP.x + fwd.x * 420, y: valleyY + 8, z: endP.z + fwd.z * 420, w: 900, d: 500, o: 0.1 },
+        { x: endP.x + fwd.x * 500 - rt.x * 200, y: valleyY + 18, z: endP.z + fwd.z * 500, w: 900, d: 600, o: 0.12, r: 1 },
+        { x: endP.x + fwd.x * 260 + rt.x * 160, y: valleyY + 4, z: endP.z + fwd.z * 260 + rt.z * 160, w: 400, d: 300, o: 0.08, r: 2 },
       ], ct, '#f4ece4'));
     }
 
@@ -265,15 +276,16 @@ export default {
 
     // ---------------- camera ----------------
     const keys = [[0, 0], [14, 6], [38, 20], [52, 32], [145, tun1[1] - 2], [158, shS - 5], [192, shS - 1], [204, shS + 8], [262, L - 14], [282, L - 2.5], [300, L - 1.5]];
+    const endRt = new THREE.Vector3(-endT.z, 0, endT.x).normalize();
     const fox1 = path.at(bigS + 3.5).add(new THREE.Vector3(0, 1.5, 0));
     const looks = [
       { t0: 3, t1: 24, at: [bp.x, bp.y + 4.2, bp.z], w: 0.45, ease: 7 },
       { t0: 30, t1: 44, at: [fox1.x, fox1.y, fox1.z], w: 0.35, ease: 5 },
       { t0: 150, t1: 200, at: [shrinePos.x, shrinePos.y + 2.2, shrinePos.z], w: 0.85, ease: 9 },
-      { t0: 262, t1: 305, at: () => pagodaAt.clone().add(new THREE.Vector3(20, -14, 0)), w: 0.85, ease: 12 },
+      { t0: 262, t1: 305, at: () => pagodaAt.clone().addScaledVector(endRt, 8).add(new THREE.Vector3(0, -2, 0)), w: 0.85, ease: 12 },
     ];
-    const rig = new Rig(path, keys, looks, { height: 1.62, ahead: 7, pitch: -0.01, wander: 1 });
-    const fogAt = (t) => lerp(0.011, 0.0026, smooth(250, 280, t));
+    const rig = new Rig(path, keys, looks, { height: 1.62, ahead: 7, pitch: -0.01, wander: 1, fov: [[0, 50], [262, 50], [290, 57], [300, 57]] });
+    const fogAt = (t) => lerp(0.0095, 0.0011, smooth(250, 280, t));
 
     return {
       root, fx: [motes, petals], glow: null,
@@ -286,10 +298,10 @@ export default {
       env(t) {
         return {
           sky: { top: '#4f7fbf', hor: '#f0d2b4', bot: '#c9c0b4', sunDir, sunCol: '#ffd9a8', sunGlow: 2.2, halo: 1.0, cloud: 0.35, cloudCol: '#c9b6a8', cloudLit: '#fff2e0', haze: 0.6 },
-          fog: { color: '#cfc2ae', density: fogAt(t) },
-          hemi: { sky: '#b4c6d6', ground: '#6a5a44', i: 2.1 },
-          sun: { dir: sunDir, color: '#ffd8a6', i: 3.6, range: 32 },
-          exposure: 1.15, bloom: 0.3, thresh: 1.3, rays: 0.65, sat: 1.12, contrast: 1.04, tint: [1.02, 1.0, 0.97], lift: [0.012, 0.008, 0.012], vign: 0.45,
+          fog: { color: '#d6c8ae', density: fogAt(t) },
+          hemi: { sky: '#b4c6d6', ground: '#5e5a3c', i: 2.05 },
+          sun: { dir: sunDir, color: '#ffd8a6', i: 4.2, range: 32 },
+          exposure: 1.3, bloom: 0.3, thresh: 1.3, rays: 0.65, sat: 1.12, contrast: 1.04, tint: [1.02, 1.0, 0.97], lift: [0.012, 0.008, 0.012], vign: 0.45,
           wind: 0.8,
         };
       },
