@@ -197,6 +197,7 @@ export default {
     }
     // street lamps along the cross street
     for (let x = -60; x <= 60; x += 15) for (const side of [-1, 1]) {
+      if (Math.abs(x) < HW + 1.5) continue; // not in the middle of the main street, where we walk across
       const z = CROSS + side * (CW / 2 - 0.4); sb.add(cylB(0.07, 0.09, 6, 8), '#4a4a4a', [x, 0, z]); sb.add(boxB(0.12, 0.12, 1.2), '#4a4a4a', [x, 5.9, z - side * 0.6]);
       const l = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.1, 0.3), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 4.6, 4), toneMapped: false })); l.position.set(x, 5.85, z - side * 1.1); root.add(l);
       lights.push({ x, z: z - side * 1.5, r: 5, color: [1, 0.9, 0.8], i: 1.0 });
@@ -379,7 +380,9 @@ export default {
     });
     let taxiT = -1;
     const simTaxis = (t) => {
-      if (t < taxiT - 0.01 || t - taxiT > 2) { taxiT = Math.max(0, t - 40); for (const c of taxis) { c.x = c.x0 * c.dir; c.v = 9; } }
+      // on a time jump re-simulate from the start (like the pedestrians), so a recording or a jump shows exactly what
+      // continuous playback shows; a shorter warm-up let cars start mid-intersection and run the red light
+      if (t < taxiT - 0.01 || t - taxiT > 2) { taxiT = 0; for (const c of taxis) { c.x = c.x0 * c.dir; c.v = 9; } }
       while (taxiT < t) {
         const d = Math.min(0.1, t - taxiT), stop = carPhase(taxiT) !== 0;
         for (const c of taxis) {

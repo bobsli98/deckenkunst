@@ -10,6 +10,47 @@ import { clumpTex, mapleClumpTex, mapleTex, shojiTex, woodTex, canvas, toTex } f
 import { particleField } from '../fx.js';
 import { personParts, Crowd } from '../people.js';
 
+// Japanese maple (momiji): a short trunk that splits low into a few spreading limbs, crown in soft horizontal tiers
+function mapleGeos(R, { h = 6, spread = 3.2, bark = '#5e5048' } = {}) {
+  const tb = new Builder(), cards = [], up = new THREE.Vector3(0, 1, 0);
+  const limb = (from, dir, len, r0, r1) => { const g = cylB(r1, r0, len, 6); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, dir)); g.translate(from.x, from.y, from.z); tb.add(g, bark, [0, 0, 0], [0, 0, 0], [1, 1, 1], { jitter: 0.1 }); return from.clone().addScaledVector(dir, len); };
+  const lean = new THREE.Vector3(R.range(-0.2, 0.2), 1, R.range(-0.2, 0.2)).normalize();
+  const fork = limb(new THREE.Vector3(0, -0.3, 0), lean, h * R.range(0.22, 0.32) + 0.3, 0.24, 0.17);
+  const pad = (c, s, tilt = 0.45) => { const g = new THREE.PlaneGeometry(s, s * 0.8); g.rotateX(-Math.PI / 2 + R.range(-tilt, tilt)); g.rotateY(R() * TAU); g.translate(c.x, c.y, c.z); cards.push(g); };
+  const n = R.int(3, 5), a0 = R() * TAU;
+  for (let i = 0; i < n; i++) {
+    const a = a0 + (i / n) * TAU + R.range(-0.3, 0.3), el = R.range(0.45, 0.95);
+    const d = new THREE.Vector3(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el));
+    const mid = limb(fork, d, spread * R.range(0.45, 0.6), 0.14, 0.08);
+    for (const k of [-1, 1]) { // each limb forks again, flatter and outward
+      const d2 = d.clone().applyAxisAngle(up, k * R.range(0.3, 0.6)); d2.y *= 0.6; d2.normalize();
+      const end = limb(mid, d2, spread * R.range(0.35, 0.55), 0.08, 0.035);
+      for (let j = 0; j < 5; j++) pad(end.clone().add(new THREE.Vector3(R.range(-0.9, 0.9), R.range(-0.4, 0.6), R.range(-0.9, 0.9))), R.range(1.8, 2.8));
+      const v = new THREE.PlaneGeometry(R.range(1.4, 2), R.range(1.2, 1.6)); v.rotateY(R() * Math.PI); v.translate(end.x, end.y, end.z); cards.push(v);
+    }
+    pad(mid.clone().add(new THREE.Vector3(0, 0.4, 0)), R.range(1.6, 2.2));
+  }
+  // dome top: tiers of pads over the fork, and a few hanging at the rim
+  const top = fork.y + h * 0.45;
+  for (let k = 0; k < 16; k++) { const a = R() * TAU, r = Math.sqrt(R()) * spread * 0.8; pad(new THREE.Vector3(fork.x + Math.cos(a) * r, top - (r / spread) * h * 0.25 + R.range(-0.3, 0.3), fork.z + Math.sin(a) * r), R.range(2.0, 2.9), 0.3); }
+  for (let k = 0; k < 6; k++) { const a = R() * TAU, r = spread * R.range(0.9, 1.15); pad(new THREE.Vector3(fork.x + Math.cos(a) * r, fork.y + h * R.range(0.05, 0.2), fork.z + Math.sin(a) * r), R.range(1.3, 1.9), 0.7); }
+  return { trunk: tb.build(), crown: mergeGeometries(cards) };
+}
+
+// fallen maple leaves, densest in the middle, on a flat card laid under each tree
+function litterTex(seed, palette) {
+  const R = rng(seed), [c, x] = canvas(256, 256);
+  for (let i = 0; i < 900; i++) {
+    const a = R() * TAU, rr = Math.pow(R(), 0.8) * 124; if (R() > 1.15 - rr / 124) continue;
+    const cc = new THREE.Color(R.pick(palette)).multiplyScalar(R.range(0.55, 0.95));
+    x.fillStyle = `rgb(${(cc.r * 255) | 0},${(cc.g * 255) | 0},${(cc.b * 255) | 0})`;
+    x.save(); x.translate(128 + Math.cos(a) * rr, 128 + Math.sin(a) * rr); x.rotate(R() * TAU); x.beginPath();
+    const s = R.range(3, 5.5); for (let k = 0; k < 10; k++) { const aa = (k / 10) * TAU, r2 = k % 2 ? s * 0.45 : s; x.lineTo(Math.cos(aa) * r2, Math.sin(aa) * r2); }
+    x.fill(); x.restore();
+  }
+  return toTex(c);
+}
+
 const WATER_Y = -0.25;
 
 export default {
@@ -29,7 +70,7 @@ export default {
     };
 
     // ---------- path ----------
-    const pts = [[19, 0.7, 0.95], [8, 0.7, 0.95], [-4, 0.7, 0.95], [-9.5, 0.68, 1.1], [-12.2, 0.05, 3.2], [-15.5, 0, 2.2], [-20, 0, -2.5], [-26, 0, -6.2], [-33, 0, -7.4], [-40.5, 0, -4], [-44.5, 0, 2], [-41.5, 0.08, 6.2], [-38.5, 0.18, 7.6], [-35.8, 1.1, 9.4], [-33, 1.42, 11]];
+    const pts = [[19, 0.7, 0.95], [8, 0.7, 0.95], [-4, 0.7, 0.95], [-9.6, 0.68, 0.95], [-12.5, 0.1, 1.15], [-15.5, 0, 2.2], [-20, 0, -2.5], [-26, 0, -6.2], [-33, 0, -7.4], [-40.5, 0, -4], [-44.5, 0, 2], [-41.5, 0.08, 6.2], [-38.5, 0.18, 7.6], [-35.8, 1.1, 9.4], [-33, 1.42, 11]];
     const path = new Path(pts, false, 0.5); const L = path.length;
     const ENG = 26.5; // end of the veranda along the path
     // ---------- ground ----------
@@ -52,10 +93,12 @@ export default {
 
     // stepping stones along the garden path
     {
-      const sg = new THREE.CylinderGeometry(0.42, 0.46, 0.14, 9); sg.scale(1, 1, 0.75);
-      const list = [];
-      for (let s = ENG + 3.2; s < L - 9; s += 0.85) { const p = path.at(s); list.push({ x: p.x + R.range(-0.12, 0.12), y: groundH(p.x, p.z) + 0.03, z: p.z + R.range(-0.12, 0.12), ry: R() * 6, s: R.range(0.85, 1.15), color: new THREE.Color().setHSL(0.1, 0.06, R.range(0.45, 0.6)) }); }
-      root.add(instanced(sg, stdMat({ vertexColors: false, detail: 0.6, detailScale: 4 }), list));
+      // irregular flat field stones, sunk into the moss
+      const sgs = [0, 1, 2].map(() => rockGeo(R, { r: 0.4, flat: 0.22, detail: 2, cut: 4 }));
+      const lists = [[], [], []];
+      for (let s = ENG + 3.2; s < L - 9; s += R.range(0.72, 0.95)) { const p = path.at(s); lists[R.int(0, 2)].push({ x: p.x + R.range(-0.14, 0.14), y: groundH(p.x, p.z) - 0.02, z: p.z + R.range(-0.14, 0.14), ry: R() * 6, s: R.range(0.95, 1.2), sy: 1, color: new THREE.Color().setHSL(R.range(0.07, 0.11), R.range(0.04, 0.08), R.range(0.2, 0.3)) }); }
+      const sm = stdMat({ vertexColors: false, detail: 0.9, detailScale: 6, roughness: 0.95 });
+      sgs.forEach((g, i) => root.add(instanced(g, sm, lists[i])));
     }
 
     // ---------- the hall with its veranda (engawa) ----------
@@ -81,9 +124,8 @@ export default {
         for (const z of [z0 + 0.2, -6, -3, zE]) b.add(boxB(0.24, 2.66, 0.2), COL.woodDark, [x, 0.66, z]);
         b.add(boxB(0.26, 0.14, zE - z0), COL.woodDark, [x, 2.6, (z0 + zE) / 2]);
       }
-      // frieze board above the wall line, closing the roof space off from the veranda, and gable boards at both ends
+      // frieze board above the wall line, closing the roof space off from the veranda
       b.add(boxB(x1 - x0 + 4.4, 1.9, 0.08), '#4a3828', [(x0 + x1) / 2, 3.28, zE + 0.02]);
-      for (const x of [x0, x1]) b.add(boxB(0.08, 2.4, 13), '#4a3828', [x, 3.28, -3.6]);
       // the ceiling: dark boards on thin battens
       b.add(boxB(x1 - x0, 0.05, zE - z0), '#6a5238', [(x0 + x1) / 2, 3.3, (z0 + zE) / 2]);
       for (let z = z0 + 0.6; z < zE; z += 0.6) b.add(boxB(x1 - x0, 0.05, 0.05), '#3e2e20', [(x0 + x1) / 2, 3.25, z]);
@@ -101,7 +143,7 @@ export default {
       // a low table and a few cushions in the middle room
       b.add(boxB(1.6, 0.06, 0.9), '#3a2618', [5, 0.98, -4.2]); for (const [dx, dz] of [[-0.7, -0.35], [0.7, -0.35], [-0.7, 0.35], [0.7, 0.35]]) b.add(boxB(0.06, 0.32, 0.06), '#3a2618', [5 + dx, 0.66, -4.2 + dz]);
       for (const [cx, cz] of [[4.4, -3.2], [5.6, -3.2], [5, -5.3]]) b.add(boxB(0.62, 0.08, 0.62), '#7a2e28', [cx, 0.68, cz]);
-      roofInto(b, { x: (x0 + x1) / 2, y: 3.45, z: -3.6, w: x1 - x0, d: 11, pitch: 0.42, over: 2.2, thick: 0.25, color: '#3a3e42' });
+      roofInto(b, { x: (x0 + x1) / 2, y: 3.45, z: -3.6, w: x1 - x0, d: 11, pitch: 0.42, over: 2.2, thick: 0.25, color: '#3a3e42', bend: 0.0018 });
       // underside of the eave: board soffit, rafters (taruki) and a fascia board
       {
         const zE2 = -3.6 + 7.7, sl = 0.42, ang = Math.atan(sl), len = (zE2 - 0.1) / Math.cos(ang), ym = 3.45 + (zE2 - (zE2 + 0.1) / 2) * sl - 0.17;
@@ -112,6 +154,8 @@ export default {
       const hall = new THREE.Mesh(b.build(), stdMat({ side: THREE.DoubleSide, detail: 0.3, detailScale: 2 })); hall.castShadow = hall.receiveShadow = true; root.add(hall);
       // veranda deck: wooden planks
       const wt = woodTex(R() * 1e3 | 0, [140, 100, 64]); wt.repeat.set(16, 1);
+      // a flat step stone (kutsunugi-ishi) where the path leaves the veranda at its west end
+      { const ks = new THREE.Mesh(rockGeo(R, { r: 0.55, flat: 0.45, detail: 2, cut: 4 }), stdMat({ vertexColors: false, color: '#6a665e', detail: 0.8, detailScale: 5 })); ks.position.set(x0 - 0.9, 0.12, 0.95); ks.scale.set(1.3, 1, 0.9); ks.receiveShadow = ks.castShadow = true; root.add(ks); }
       const deck = new THREE.Mesh(boxB(x1 - x0 + 0.4, 0.1, 1.9), stdMat({ map: wt, vertexColors: false, roughness: 0.45, color: '#c8a888' }));
       deck.position.set((x0 + x1) / 2, 0.6, 0.95); deck.receiveShadow = true; root.add(deck);
       // shoji: some closed, some slid open
@@ -229,7 +273,8 @@ export default {
       { pal: ['#6a8a2c', '#8a9a34', '#c8902c', '#5a7a26'], w: 0.22, h: [5, 7], sp: [2.4, 3.4], bark: '#5e5048' },
     ];
     const mf = KINDS.map((k) => foliage(mapleClumpTex(R() * 1e3 | 0, k.pal), { wind: 0.22, windH: 6, emissive: 0.22 }));
-    const mv = KINDS.map((k) => { const v = broadleafGeos(R, { h: R.range(...k.h), spread: R.range(...k.sp), lean: R.range(0.05, 0.25), branches: k.br ?? 6, bark: k.bark }); roundNormals(v.crown, 0, 0, 0.7); return v; });
+    // two shapes per kind so neighbours don't repeat; ginkgos keep the tall, upright form
+    const mv = KINDS.map((k) => [0, 1].map(() => { const v = k.br ? broadleafGeos(R, { h: R.range(...k.h), spread: R.range(...k.sp), lean: R.range(0.05, 0.2), branches: k.br, bark: k.bark }) : mapleGeos(R, { h: R.range(...k.h), spread: R.range(...k.sp) * 1.1, bark: k.bark }); roundNormals(v.crown, 0, 0, 0.7); return v; }));
     const pickKind = () => { let u = R(); for (let i = 0; i < KINDS.length; i++) { u -= KINDS[i].w; if (u <= 0) return i; } return 0; };
     const pineTex = clumpTex(R() * 1e3 | 0, ['#3a5a2a', '#4a6c32', '#2e4c24', '#5a7c3a'], 'needle');
     const pf = foliage(pineTex, { wind: 0.1, windH: 5, emissive: 0.32 });
@@ -268,7 +313,9 @@ export default {
       if (!free(x, z, 2.6)) continue;
       if (behindWall && Math.abs(x - (7 - (z - 1) * 5 / 71)) < 5 + z * 0.06 && z < 80) continue; // keep the pagoda visible
       if (inStroll && R.chance(0.15) === false && Math.hypot(x + 30, z - 5) > 30) continue;
-      maples[pickKind()].push({ x, y: groundH(x, z), z, ry: R() * 6, s: R.range(0.8, 1.35) });
+      // groves and glades instead of an even orchard: dense where the noise is high, open lawn where it is low
+      const grove = fbm(x * 0.07 + 11, z * 0.07 - 4, 3); if (grove < 0.4 || R() > smooth(0.4, 0.62, grove)) continue;
+      maples[pickKind()].push({ x, y: groundH(x, z), z, ry: R() * 6, s: R.range(0.65, 1.4), v: R.int(0, 1) });
     }
     for (let i = 0; i < 600 && pines.flat().length < 26; i++) { const x = R.range(-60, 30), z = R.range(-25, 35); if (!(x < -11 || z > 17 || x > 21.5)) continue; if (!free(x, z, 2.2)) continue; if (z > 17 && Math.abs(x - (7 - (z - 1) * 5 / 71)) < 5 + z * 0.06) continue; pines[R.int(0, 1)].push({ x, y: groundH(x, z), z, ry: R() * 6, s: R.range(0.9, 1.4) }); }
     // a special maple leaning over the pond near the bridge
@@ -285,7 +332,15 @@ export default {
       const bs = R.range(0.55, 1.0); bushes.push({ x, y: groundH(x, z) - 0.05, z, ry: R() * 6, s: bs, sy: bs * R.range(0.8, 1.1), k: i % 3, color: red ? new THREE.Color().setHSL(R.range(0.96, 1.0), 0.5, R.range(0.2, 0.27)) : new THREE.Color().setHSL(R.range(0.22, 0.28), 0.42, R.range(0.2, 0.28)) });
     }
     const trunkMat = stdMat({ detail: 0.6, detailScale: 3 });
-    mv.forEach((v, i) => { if (!maples[i].length) return; root.add(instanced(v.trunk, trunkMat, maples[i])); root.add(instanced(v.crown, mf[i].m, maples[i], { depth: mf[i].d })); });
+    mv.forEach((vs, i) => vs.forEach((v, j) => { const l = maples[i].filter((m) => (m.v ?? 0) === j); if (!l.length) return; root.add(instanced(v.trunk, trunkMat, l)); root.add(instanced(v.crown, mf[i].m, l, { depth: mf[i].d })); }));
+    // fallen leaves under every maple
+    {
+      const lq = new THREE.PlaneGeometry(1, 1); lq.rotateX(-Math.PI / 2);
+      KINDS.forEach((k, i) => {
+        const l = maples[i].filter((m) => m.y > -0.2 && !(m.x > -11.5 && m.x < 21.5 && m.z > 1.5 && m.z < 16.5)).map((m) => ({ x: m.x + R.range(-0.5, 0.5), y: m.y + 0.03 + i * 0.004, z: m.z + R.range(-0.5, 0.5), ry: R() * 6, s: m.s * R.range(5, 7), sy: 1 }));
+        if (l.length) root.add(instanced(lq, foliage(litterTex(R() * 1e3 | 0, k.pal), { wind: 0, emissive: 0.1, shadow: false }).m, l, { shadow: false }));
+      });
+    }
     pineGeos.forEach((v, i) => { root.add(instanced(v.trunk, trunkMat, pines[i])); root.add(instanced(v.crown, pf.m, pines[i], { depth: pf.d })); });
     const bushM = stdMat({ vertexColors: false, detail: 0.7, detailScale: 16, roughness: 1 });
     bushGs.forEach((g, k) => { const l = bushes.filter((b) => b.k === k); if (l.length) root.add(instanced(g, bushM, l)); });
@@ -295,7 +350,7 @@ export default {
       const lg = stoneLanternGeo(R, { h: 2.0, moss: 0.5 });
       const lm = stdMat({ detail: 0.6, detailScale: 3 });
       const list = [];
-      for (const s of [ENG + 6, ENG + 22, L - 16]) { const p = path.at(s), sd = path.side(s); const x = p.x + sd.x * 1.8, z = p.z + sd.z * 1.8; list.push({ x, y: groundH(x, z), z, ry: R() * 6, s: 1 }); }
+      for (const s of [ENG + 7.5, ENG + 22, L - 16]) { const p = path.at(s), sd = path.side(s), off = s < ENG + 10 ? 2.8 : 1.8; const x = p.x + sd.x * off, z = p.z + sd.z * off; list.push({ x, y: groundH(x, z), z, ry: R() * 6, s: 1 }); }
       root.add(instanced(lg, lm, list));
       // snow-viewing lantern (yukimi-dōrō) standing at the water's edge
       const b = new Builder();

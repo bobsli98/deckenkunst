@@ -129,7 +129,8 @@ export default {
       // hanging lanterns along the corridor
       const lp = []; for (let i = 0; i <= 10; i++) { const v = i / 10; lp.push(new THREE.Vector2(0.15 * Math.pow(Math.sin(v * Math.PI), 0.55) + 0.025, (v - 0.5) * 0.4)); }
       const lt = chochinTex('ゆ', { bg: '#f4ead4', fg: '#9a2010' }), lg = new THREE.LatheGeometry(lp, 14), list = [];
-      for (let z = z0 - 2.5; z > z1 + 1; z -= 4.8) { list.push({ x: 0, y: WALK_Y + 1.95, z, ry: Math.PI / 2 }); sb.add(cylB(0.006, 0.006, 0.4, 3), '#111', [0, WALK_Y + 2.15, z]); lights.push({ x: 0, z, r: 2.8, color: [1, 0.7, 0.42], i: 1.2 }); }
+      // hung from the side beams, alternating left and right, so they hang beside the walker's head, not in front of it
+      for (let z = z0 - 2.5, k = 1; z > z1 + 1; z -= 4.8, k = -k) { const x = k * 0.92; list.push({ x, y: WALK_Y + 2.08, z, ry: Math.PI / 2 }); sb.add(cylB(0.006, 0.006, 0.2, 3), '#111', [x, WALK_Y + 2.28, z]); sb.add(boxB(0.3, 0.05, 0.05), '#3a2a1e', [k * 1.02, WALK_Y + 2.44, z]); lights.push({ x, z, r: 2.8, color: [1, 0.7, 0.42], i: 1.2 }); }
       const lm = stdMat({ map: lt, vertexColors: false, emissive: new THREE.Color('#ffc080'), emissiveIntensity: 1.5 }); lm.emissiveMap = lt;
       root.add(instanced(lg, lm, list, { shadow: false }));
       // snow banked against both sides

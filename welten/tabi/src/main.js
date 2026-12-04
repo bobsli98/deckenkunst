@@ -276,6 +276,61 @@ let curT; window.addEventListener('mousemove', () => { document.body.classList.r
 
 // test hooks
 window.__root = () => cur && cur.root;
+window.__pick = (nx, ny) => { const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(nx, ny), camera); rc.camera = camera; return rc.intersectObject(cur.root, true).slice(0, 4).map((h) => { const o = h.object, chain = []; for (let q = o; q && q !== cur.root; q = q.parent) chain.push(q.type); return { d: +h.distance.toFixed(2), type: o.type, chain: chain.join("<"), mat: o.material && o.material.type, col: o.material && o.material.color ? o.material.color.getHexString() : null, op: o.material && o.material.opacity, vis: o.visible, verts: o.geometry && o.geometry.attributes.position.count, wp: o.getWorldPosition(new THREE.Vector3()).toArray().map((v) => +v.toFixed(1)), p: h.point.toArray().map((v) => +v.toFixed(2)), vc: o.geometry.attributes.color && h.face ? [0, 1, 2].map((k) => +o.geometry.attributes.color.getComponent(h.face.a, k).toFixed(3)) : null, tri: h.face ? ["a", "b", "c"].map((k) => new THREE.Vector3().fromBufferAttribute(o.geometry.attributes.position, h.face[k]).toArray().map((v) => +v.toFixed(2))) : null }; }); };
+window.__campos = () => [camera.position.toArray(), camera.getWorldDirection(new THREE.Vector3()).toArray(), camera.fov, camera.near];
+// camera clearance probe: renders a small distance image from the camera along the whole flight and reports how
+// close the nearest surface gets (alpha-tested foliage keeps its holes; particles, sprites and see-through sheets are skipped)
+window.__probe = ({ scene: sc, t0 = 0, t1 = 300, step = 0.5, fov = 70, res = 96, thresh = 0.35, all = false, cut = 1.5 }) => {
+  if (sc !== si) { si = sc; build(si); }
+  const W = res, H = Math.round(res * 9 / 16), rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.FloatType }), buf = new Float32Array(W * H * 4);
+  const pc = new THREE.PerspectiveCamera(fov, 16 / 9, 0.01, 50), tmp = new THREE.Scene(), cache = new Map(), swaps = [], keep = [];
+  const dmat = (m) => {
+    if (!cache.has(m)) cache.set(m, new THREE.ShaderMaterial({
+      uniforms: { map: { value: m.alphaTest > 0 && m.map ? m.map : null }, alphaTest: { value: m.alphaTest > 0 && m.map ? m.alphaTest : 0 } }, side: m.side,
+      vertexShader: '#include <common>\nvarying vec2 vUv; varying vec3 vP;\nvoid main(){ vUv = uv;\n#include <begin_vertex>\n#include <project_vertex>\nvP = mvPosition.xyz; }',
+      fragmentShader: 'uniform sampler2D map; uniform float alphaTest; varying vec2 vUv; varying vec3 vP;\nvoid main(){ if (alphaTest > 0.0 && texture2D(map, vUv).a < alphaTest) discard; gl_FragColor = vec4(length(vP), 0.0, 0.0, 1.0); }',
+    }));
+    const d = cache.get(m); d.color = new THREE.Color(); d.emissive = new THREE.Color(); d.opacity = 1; // scenes animate these
+    return d;
+  };
+  cur.root.traverse((o) => {
+    if (o.isPoints || o.isSprite || (o.isLine && !all)) { if (o.visible) { o.visible = false; swaps.push([o, null]); } return; }
+    if (!o.isMesh || Array.isArray(o.material)) return;
+    const m = o.material;
+    if (!all && m.transparent && !(m.alphaTest > 0) || o.userData.mirror) { if (o.visible) { o.visible = false; swaps.push([o, null]); } return; }
+    swaps.push([o, m]); o.material = dmat(m); if (o.visible) keep.push(o);
+  });
+  const parent = cur.root.parent; tmp.add(cur.root);
+  const old = renderer.getClearColor(new THREE.Color()), oa = renderer.getClearAlpha(); renderer.setClearColor(new THREE.Color(1000, 0, 0), 1);
+  const out = [], rc = new THREE.Raycaster();
+  for (let tt = t0; tt <= t1; tt += step) {
+    try { cur.update(tt, step, camera); } catch (e) { if (!window.__pe) { window.__pe = 1; console.log("probe update error: " + e.message + " " + (e.stack || "").split("\n")[1]); } } camera.updateMatrixWorld();
+    pc.position.copy(camera.position); pc.quaternion.copy(camera.quaternion); pc.updateMatrixWorld();
+    renderer.setRenderTarget(rt); renderer.render(tmp, pc); renderer.readRenderTargetPixels(rt, 0, 0, W, H, buf);
+    // robust minimum: the 6th-nearest pixel, so a stray pixel doesn't count but anything the camera brushes does
+    const near = [];
+    for (let i = 0; i < W * H; i++) { const d = buf[i * 4]; if (d < cut) near.push([d, i]); }
+    near.sort((a, b) => a[0] - b[0]);
+    const close = near.filter((n) => n[0] < thresh).length, pick = near[Math.min(5, near.length - 1)] || [8, 0], mn = near.length > 5 ? pick[0] : 8, mi = pick[1];
+    const r = { t: +tt.toFixed(2), min: +mn.toFixed(3), close, cam: camera.position.toArray().map((v) => +v.toFixed(2)), dir: camera.getWorldDirection(new THREE.Vector3()).toArray().map((v) => +v.toFixed(2)) };
+    if (mn < thresh) {
+      const px = mi % W, py = Math.floor(mi / W);
+      rc.setFromCamera(new THREE.Vector2((px + 0.5) / W * 2 - 1, (py + 0.5) / H * 2 - 1), pc);
+      const hit = rc.intersectObjects(keep, false)[0];
+      if (hit) {
+        const o = hit.object, m = swaps.find((s) => s[0] === o)[1];
+        r.hit = { p: hit.point.toArray().map((v) => +v.toFixed(2)), type: o.isInstancedMesh ? 'inst' + o.count : 'mesh', verts: o.geometry.attributes.position.count, map: !!(m && m.map), color: m && m.color ? '#' + m.color.getHexString() : null, op: o.position.toArray().map((v) => +v.toFixed(1)), inst: hit.instanceId };
+      }
+    }
+    if (window.__probeDump) r.buf = Array.from(buf);
+    out.push(r);
+  }
+  renderer.setRenderTarget(null); renderer.setClearColor(old, oa); rt.dispose();
+  parent.add(cur.root);
+  for (const [o, m] of swaps) { if (m) o.material = m; else o.visible = true; }
+  for (const m of cache.values()) m.dispose();
+  return out;
+};
 window.__set = (o) => {
   if (o.scene !== undefined && o.scene !== si) { si = o.scene; build(si); }
   if (o.t !== undefined) t = o.t;

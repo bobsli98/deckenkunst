@@ -67,7 +67,7 @@ Aufbau: `src/main.js` (Szenenwechsel, Überblendung, Titel, adaptive Auflösung)
 `src/audio.js` und `src/audiobufs.js` (alle Geräusche werden mit WebAudio synthetisiert, keine Aufnahmen, auch die Stimmen im Hintergrund sind
 aus japanischen Vokal-Formanten zusammengesetzt). Werkzeuge: `tools/shots.mjs` macht Testbilder, `tools/perf.mjs` zählt Drawcalls und
 Dreiecke pro Szene, `tools/audio.mjs` rendert die Klangkulissen offline als WAV, `tools/lineup/` stellt die Figuren nebeneinander,
-`tools/hudtest.mjs` prüft die Leistungsanzeige.
+`tools/hudtest.mjs` prüft die Leistungsanzeige, `tools/clip.mjs` fliegt jede Kamerafahrt ab und meldet, wo die Kamera einer Fläche näher als 35 cm kommt (also etwas streift oder durchfliegt).
 Ein Vorschauvideo entsteht in zwei Schritten: `node tools/video.mjs '[{"name":"2_torii","scene":1,"t0":100,"dur":5.2}]'` rendert Einzelbilder
 nach `shots/video/` (langsam, aber fortsetzbar), danach schneidet `python3 tools/video_compose.py` sie mit Ortstiteln, Überblendungen und den
 Klangkulissen aus `tools/audio.mjs` zu `shots/tabi_sneak_peek.mp4` (braucht ffmpeg und Pillow).

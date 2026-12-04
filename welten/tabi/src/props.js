@@ -90,11 +90,11 @@ export function shimenawaGeo(w, sag = 0.2, r = 0.08) {
 }
 
 // gabled/hipped roof made of two sloped slabs with an upturned ridge – returns into builder
-export function roofInto(b, { x = 0, y = 0, z = 0, w = 6, d = 5, pitch = 0.5, over = 0.9, thick = 0.18, color = COL.roof, ridge = true, rotY = 0, hip = true }) {
+export function roofInto(b, { x = 0, y = 0, z = 0, w = 6, d = 5, pitch = 0.5, over = 0.9, thick = 0.18, color = COL.roof, ridge = true, rotY = 0, hip = true, bend = 0.012 }) {
   const half = d / 2 + over, rise = half * pitch, slope = Math.hypot(half, rise), ang = Math.atan2(rise, half);
   const m = new THREE.Matrix4().makeRotationY(rotY).setPosition(x, y, z);
   for (const sd of [-1, 1]) {
-    const g = bentBox(w + over * 2, thick, slope, 0.012);
+    const g = bentBox(w + over * 2, thick, slope, bend);
     g.translate(0, 0, sd * slope / 2);
     g.rotateX(sd * ang);
     g.translate(0, rise, 0);
@@ -103,13 +103,14 @@ export function roofInto(b, { x = 0, y = 0, z = 0, w = 6, d = 5, pitch = 0.5, ov
   if (hip) for (const sx of [-1, 1]) {
     const tri = new THREE.BufferGeometry();
     const W = w / 2 + over;
-    tri.setAttribute('position', new THREE.Float32BufferAttribute([sx * W, 0, -half, sx * W, 0, half, sx * (W - 0.01), rise * 0.95, 0], 3));
+    const lift = bend * W * W; // the hip follows the upturned eave corners
+    tri.setAttribute('position', new THREE.Float32BufferAttribute([sx * W, lift, -half, sx * W, lift, half, sx * (W - 0.01), rise * 0.95 + lift * 0.3, 0], 3));
     tri.computeVertexNormals();
     b.add(tri, color, [0, 0, 0], [0, 0, 0], [1, 1, 1], { post: m });
     const tri2 = tri.clone(); tri2.scale(1, 1, 1); const idx = tri2.attributes.position.array; [idx[0], idx[3]] = [idx[3], idx[0]];
     b.add(tri2, color, [0, 0, 0], [0, 0, 0], [1, 1, 1], { post: m });
   }
-  if (ridge) b.add(bentBox(w + over * 2.4, thick * 1.8, thick * 1.8, 0.02), '#2a2d31', [0, rise + thick * 0.6, 0], [0, 0, 0], [1, 1, 1], { post: m });
+  if (ridge) b.add(bentBox(w + over * 2.4, thick * 1.8, thick * 1.8, Math.min(0.02, bend * 1.7)), '#2a2d31', [0, rise + thick * 0.6, 0], [0, 0, 0], [1, 1, 1], { post: m });
 }
 
 // small shrine hall (haiden): raised floor, vermilion posts, white walls, big roof
