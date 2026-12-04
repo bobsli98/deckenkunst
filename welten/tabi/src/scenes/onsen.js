@@ -82,8 +82,12 @@ export default {
       for (const dz of [-1.5, 1.5]) sb.add(boxB(0.16, 2.75, 0.16), '#3a2a1e', [ex + 2.4, 0, ez + dz]);
       sb.add(boxB(3.0, 0.04, 3.2), '#3a2a1e', [ex + 1.4, 2.66, ez]);
       sb.add(boxB(0.05, 2.3, 2.6), '#2a1a12', [ex + 0.02, 0, ez]);
-      const nm = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.95), stdMat({ map: norenTex('ゆ', { bg: '#1d2a4a', fg: '#f2ece0', panels: 1 }), vertexColors: false, side: THREE.DoubleSide, emissive: new THREE.Color('#ffb070'), emissiveIntensity: 0.12, glow: 1, wind: 0.06, windH: 1 }));
-      nm.position.set(ex + 0.12, 1.85, ez); nm.rotation.y = Math.PI / 2; root.add(nm);
+      { // noren in three strips with slits, swaying a little
+        const nt = norenTex(' ゆ ', { bg: '#1d2a4a', fg: '#f2ece0', panels: 3 }), nmat = stdMat({ map: nt, vertexColors: false, side: THREE.DoubleSide, emissive: new THREE.Color('#ffb070'), emissiveIntensity: 0.12, glow: 1, wind: 0.08, windH: 1 }), nb = new Builder();
+        for (let i = 0; i < 3; i++) { const pg = new THREE.PlaneGeometry(0.6, 0.95); const uv = pg.attributes.uv; for (let j = 0; j < uv.count; j++) uv.setX(j, (i + 0.04 + uv.getX(j) * 0.92) / 3); nb.add(pg, '#fff', [(i - 1) * 0.64, 0, 0]); }
+        const nm = new THREE.Mesh(nb.build(), nmat);
+        nm.position.set(ex + 0.12, 1.85, ez); nm.rotation.y = Math.PI / 2; root.add(nm); sb.add(cylB(0.025, 0.025, 2.2, 6), '#5a4030', [ex + 0.14, 2.34, ez - 1.1], [Math.PI / 2, 0, 0]);
+      }
       lights.push({ x: ex + 0.8, z: ez, r: 3, color: [1, 0.65, 0.35], i: 2.2 });
       const lt = chochinTex('雪月', { bg: '#f2e6cc', fg: '#2a1408' });
       for (const dz of [-1.9, 1.9]) {
@@ -115,6 +119,11 @@ export default {
       for (const k of [-1, 1]) { sb.add(boxB(0.08, 0.08, z0 - z1), '#4a3424', [k * 1.15, WALK_Y + 0.8, (z0 + z1) / 2]); sb.add(boxB(0.18, 0.2, z0 - z1 + 0.4), '#3a2a1e', [k * 1.15, WALK_Y + 2.45, (z0 + z1) / 2]); }
       roofInto(sb, { x: 0, y: WALK_Y + 2.6, z: (z0 + z1) / 2, w: z0 - z1, d: 2.4, pitch: 0.42, over: 0.55, color: ROOF, rotY: Math.PI / 2, hip: false });
       sb.add(boxB(2.5, 0.04, z0 - z1 + 0.4), '#4a3828', [0, WALK_Y + 2.56, (z0 + z1) / 2]); // board ceiling
+      for (const k of [-1, 1]) { sb.add(boxB(0.12, 0.05, z0 - z1), SNOW, [k * 1.15, WALK_Y + 0.84, (z0 + z1) / 2]); }
+      const ice = new Builder();
+      for (const k of [-1, 1]) for (let z = z0; z > z1; z -= R.range(0.2, 0.5)) if (R() < 0.6) { const l = R.range(0.08, 0.45); const c = new THREE.ConeGeometry(0.025, l, 5); c.rotateX(Math.PI); c.translate(0, -l / 2, 0); ice.add(c, '#dfeaff', [k * 1.76, WALK_Y + 2.58, z]); }
+      for (let z = -8 - 13; z < -8 + 13; z += R.range(0.2, 0.5)) if (R() < 0.6) { const l = R.range(0.1, 0.6); const c = new THREE.ConeGeometry(0.03, l, 5); c.rotateX(Math.PI); c.translate(0, -l / 2, 0); ice.add(c, '#dfeaff', [-11 + 5.5 + 0.6, 6.18, z]); }
+      const im = new THREE.Mesh(ice.build(), stdMat({ roughness: 0.1, transparent: true, opacity: 0.8, emissive: new THREE.Color('#304060'), glow: 1 })); root.add(im);
       // step up at both ends
       sb.add(boxB(1.6, 0.2, 0.5), '#6a6a70', [0, 0, z0 + 0.4]); sb.add(boxB(1.6, 0.2, 0.5), '#6a6a70', [-0.2, 0, z1 - 0.5]);
       // hanging lanterns along the corridor
@@ -170,7 +179,7 @@ export default {
     const slg = stoneLanternGeo(R, { h: 1.7, moss: 0.25 }), sll = [], fires = [];
     for (const [x, z] of [[2.2, 18], [-2.6, 12], [2.4, 4], [-3.0, -6], [2.2, -14], [-2.6, -20], [-2.8, -57], [-7.6, -66], [-0.6, -76.5]]) {
       const y = Math.max(groundH(x, z), 0) - 0.05; sll.push({ x, y, z, ry: R() * 6, s: 1 });
-      sb.add(new THREE.SphereGeometry(0.4, 12, 6), SNOW, [x, y + 1.56, z], [0, 0, 0], [1, 0.42, 1]); // snow cap
+      { const c1 = new THREE.ConeGeometry(0.52, 0.2, 6, 1); c1.translate(0, 0.1, 0); sb.add(c1, SNOW, [x, y + 1.36, z], [0, R() * 6, 0], [1, 1, 1], { jitter: 0.05 }); sb.add(new THREE.SphereGeometry(0.3, 10, 6, 0, TAU, 0, Math.PI / 2), SNOW, [x, y + 1.48, z], [0, 0, 0], [1, 0.45, 1]); sb.add(boxB(0.4, 0.06, 0.4), SNOW, [x, y + 0.31, z], [0, Math.PI / 4, 0]); } // snow on roof and base
       fires.push({ x, y: y + 1.12, z, s: 0.9, color: '#ffb060', i: 0.9 }); lights.push({ x, z, r: 2.6, color: [1, 0.62, 0.3], i: 1.6 });
     }
     root.add(instanced(slg, stdMat({ roughness: 0.9, detail: 0.6, detailScale: 3, glow: 1 }), sll));

@@ -173,7 +173,7 @@ export default {
       root.add(instanced(rg, stdMat({ vertexColors: false, detail: 0.8, detailScale: 3 }), rocks));
       const reedT = tuftTex(R() * 1e3 | 0, { blade: ['#a89060', '#bca46c', '#8a7448', '#c4b07a'], plume: ['#d8c8a8', '#e8dcc4'], n: 70 });
       const reedG = crossQuads(1.6, 1.9, 3, -0.2); roundNormals(reedG, 0, 0, 1.2);
-      const rf = foliage(reedT, { wind: 0.25, windH: 1.6, emissive: 0.18, shadow: false });
+      const rf = foliage(reedT, { wind: 0.25, windH: 1.6, emissive: 0.1, shadow: false });
       const reeds = [];
       for (let i = 0; i < 6000 && reeds.length < 420; i++) {
         const x = R.range(-150, 150), d = R.range(-8, 1.5), z = shoreZ(x) + d, f = field.sample(x, z);
@@ -184,9 +184,9 @@ export default {
       root.add(instanced(reedG, rf.m, reeds, { shadow: false }));
       const grassT = tuftTex(R() * 1e3 | 0, { blade: ['#9a8a50', '#b49c5c', '#7a7a3c', '#c0a868'], plume: ['#efe6d4', '#e0d0b0', '#f6eee0'], n: 50 });
       const gq = crossQuads(1.2, 1.3, 3, -0.05); roundNormals(gq, 0, 0, 1.0);
-      const gf = foliage(grassT, { wind: 0.3, windH: 1.2, emissive: 0.22, shadow: false });
+      const gf = foliage(grassT, { wind: 0.3, windH: 1.2, emissive: 0.08, shadow: false });
       const grass = [];
-      for (let i = 0; i < 9000 && grass.length < 1100; i++) { const x = R.range(-150, 150), z = R.range(-5, 60), d = z - shoreZ(x), f = field.sample(x, z); if (d < 0.6 || f.d < 1.6) continue; if (d > 20 && R.chance(0.6)) continue; grass.push({ x, y: groundH(x, z), z, ry: R() * 6, s: R.range(0.4, 0.95) }); }
+      for (let i = 0; i < 9000 && grass.length < 1100; i++) { const x = R.range(-150, 150), z = R.range(-5, 60), d = z - shoreZ(x), f = field.sample(x, z); if (d < 0.6 || f.d < 2.4) continue; if (d > 20 && R.chance(0.6)) continue; if (f.d < 5 && R.chance(0.6)) continue; grass.push({ x, y: groundH(x, z), z, ry: R() * 6, s: R.range(0.4, 0.95) }); }
       root.add(instanced(gq, gf.m, grass, { shadow: false }));
     }
 
@@ -274,7 +274,7 @@ export default {
     const keys = [[0, 0], [40, 16], [62, 24], [100, 27], [132, 44], [168, PIER_S - 3], [182, PIER_S + 1], [236, L - 6], [262, L - 1.5], [300, L - 0.8]];
     const fujiAt = [FUJI.x, FUJI.y + 230, FUJI.z];
     const looks = [
-      { t0: 0, t1: 64, at: fujiAt, w: 0.55, ease: 12 },
+      { t0: -20, t1: 64, at: fujiAt, w: 0.85, ease: 12 },
       { t0: 58, t1: 104, at: [toriiPos.x, toriiPos.y + 5, toriiPos.z], w: 0.7, ease: 10 },
       { t0: 118, t1: 160, at: [benchP.x, benchP.y + 0.8, benchP.z - 3], w: 0.5, ease: 8 },
       { t0: 196, t1: 232, at: [angP.x - 3, 0.6, angP.z], w: 0.35, ease: 8 },

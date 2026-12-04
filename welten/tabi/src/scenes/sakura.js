@@ -7,29 +7,36 @@ import { stdMat } from '../mats.js';
 import { Rig } from '../camera.js';
 import { instanced, houseGeo, parasolGeo, crossQuads } from '../props.js';
 import { foliage, ridges } from '../scenery.js';
-import { canvas, toTex, petalTex, norenTex, chochinTex, shojiTex } from '../textures.js';
+import { canvas, toTex, petalTex, norenTex, chochinTex, shojiTex, signTex } from '../textures.js';
 import { particleField } from '../fx.js';
 import { personParts, personGeo, outfit, Crowd } from '../people.js';
 
 const HW = 4.2;      // half width of the canal (wall to wall)
 const WY = -2.2;     // water level below the banks
 
-// cherry blossom clump: a darker pink core, then hundreds of five-petalled flowers and a few twigs
+// cherry blossom clump: a few dense balls of flowers (solid inside so the crown reads as a soft mass, bumpy at the edge),
+// lighter on top, with a few twigs showing through
 function blossomTex(seed) {
   const R = rng(seed), [c, x] = canvas(256, 256);
-  for (let i = 0; i < 30; i++) { const a = R() * TAU, r = Math.sqrt(R()) * 74; x.fillStyle = R.pick(['#dcb4bc', '#e6c2ca', '#d4a8b2']); x.beginPath(); x.arc(128 + Math.cos(a) * r, 128 + Math.sin(a) * r * 0.85, R.range(22, 42), 0, 7); x.fill(); }
-  x.strokeStyle = '#4a3436'; x.lineCap = 'round';
-  for (let i = 0; i < 7; i++) { const a = R() * TAU; x.lineWidth = R.range(1.5, 3); x.beginPath(); x.moveTo(128, 150); x.quadraticCurveTo(128 + Math.cos(a) * 50, 128 + Math.sin(a) * 40, 128 + Math.cos(a) * 105, 128 + Math.sin(a) * 90); x.stroke(); }
-  const pal = ['#fdf0f3', '#fae2e8', '#f6d4dc', '#ffffff', '#fbe8ec', '#f2c6d2'];
-  for (let i = 0; i < 1700; i++) {
-    const a = R() * TAU, rr = Math.sqrt(R()) * 116, px = 128 + Math.cos(a) * rr, py = 128 + Math.sin(a) * rr * 0.9;
-    const s = R.range(2.2, 3.8), k = 0.86 + (1 - rr / 116) * 0.12 + (py < 128 ? 0.1 : -0.06), cc = new THREE.Color(R.pick(pal)).multiplyScalar(k);
-    x.fillStyle = `rgb(${Math.min(255, cc.r * 255) | 0},${Math.min(255, cc.g * 255) | 0},${Math.min(255, cc.b * 255) | 0})`;
-    const r0 = R() * TAU;
-    for (let p = 0; p < 5; p++) { const pa = r0 + (p / 5) * TAU; x.beginPath(); x.arc(px + Math.cos(pa) * s * 0.55, py + Math.sin(pa) * s * 0.55, s * 0.52, 0, 7); x.fill(); }
-    if (R() < 0.6) { x.fillStyle = R() < 0.6 ? '#d8708a' : '#e0a050'; x.fillRect(px - 0.6, py - 0.6, 1.2, 1.2); }
+  const balls = []; for (let i = 0; i < 9; i++) { const a = R() * TAU, r = Math.sqrt(R()) * 62; balls.push([128 + Math.cos(a) * r, 132 + Math.sin(a) * r * 0.8, R.range(30, 46)]); }
+  const inside = (px, py) => balls.some(([bx, by, br]) => (px - bx) ** 2 + (py - by) ** 2 < br * br);
+  const col = (h, k) => { const cc = new THREE.Color(h).multiplyScalar(k); return `rgb(${Math.min(255, cc.r * 255) | 0},${Math.min(255, cc.g * 255) | 0},${Math.min(255, cc.b * 255) | 0})`; };
+  for (const [bx, by, br] of balls) { const g = x.createRadialGradient(bx - br * 0.3, by - br * 0.4, br * 0.1, bx, by, br); g.addColorStop(0, '#f6e2e6'); g.addColorStop(1, '#d6aab4'); x.fillStyle = g; x.beginPath(); x.arc(bx, by, br, 0, 7); x.fill(); }
+  x.strokeStyle = '#5a4442'; x.lineCap = 'round';
+  for (let i = 0; i < 5; i++) { const a = R.range(0.3, 2.8); x.lineWidth = R.range(1.2, 2.2); x.beginPath(); x.moveTo(128 + R.range(-20, 20), 230); x.quadraticCurveTo(128 + Math.cos(a) * 40, 170 - Math.sin(a) * 30, 128 + Math.cos(a) * 95, 128 - Math.sin(a) * 70); x.stroke(); }
+  const pal = ['#fdf2f4', '#fae4ea', '#f6d6de', '#ffffff', '#f0c4d0'];
+  const flower = (px, py, s, k) => {
+    x.fillStyle = col(R.pick(pal), k); const r0 = R() * TAU;
+    for (let p = 0; p < 5; p++) { const pa = r0 + (p / 5) * TAU; x.beginPath(); x.arc(px + Math.cos(pa) * s * 0.55, py + Math.sin(pa) * s * 0.55, s * 0.5, 0, 7); x.fill(); }
+    if (R() < 0.5) { x.fillStyle = R() < 0.7 ? '#d07088' : '#d8a050'; x.fillRect(px - 0.6, py - 0.6, 1.2, 1.2); }
+  };
+  for (let i = 0; i < 2600; i++) {
+    const px = R() * 256, py = R() * 256; if (!inside(px, py)) continue;
+    let k = 0.84 + (1 - py / 256) * 0.2; for (const [bx, by, br] of balls) { const d = Math.hypot(px - bx, py - by) / br; if (d < 1) k = Math.max(k, 0.86 + (by - py) / br * 0.1); }
+    flower(px, py, R.range(2.4, 3.8), k);
   }
-  for (let i = 0; i < 30; i++) { const a = R() * TAU, rr = Math.sqrt(R()) * 100; x.fillStyle = R.pick(['#8a5a40', '#7a6a38', '#9a4a3a']); x.beginPath(); x.ellipse(128 + Math.cos(a) * rr, 128 + Math.sin(a) * rr, 2.5, 1.2, R() * 6, 0, 7); x.fill(); }
+  // bumpy edge: flowers sitting on the rim of each ball
+  for (const [bx, by, br] of balls) for (let i = 0; i < 60; i++) { const a = R() * TAU, r = br + R.range(-2, 4); const px = bx + Math.cos(a) * r, py = by + Math.sin(a) * r; if (px > 4 && px < 252 && py > 4 && py < 252) flower(px, py, R.range(2.4, 3.6), 0.9 - Math.sin(a) * 0.08); }
   return toTex(c, { aniso: 8 });
 }
 
@@ -85,6 +92,12 @@ function facadeAtlas(R) {
   { const q = cell(8); const g = x.createLinearGradient(0, q.py, 0, q.py + C); g.addColorStop(0, '#2a2420'); g.addColorStop(1, '#5a4030'); x.fillStyle = g; x.fillRect(q.px, q.py, C, C); x.fillStyle = 'rgba(255,200,140,0.35)'; x.fillRect(q.px + 30, q.py + 60, 80, 120); x.fillRect(q.px + 150, q.py + 70, 60, 110); x.fillStyle = '#1a1614'; x.fillRect(q.px, q.py, C, 8); x.fillRect(q.px + C / 2 - 3, q.py, 6, C); x.fillRect(q.px, q.py + C - 8, C, 8); }
   x.drawImage(chochinTex('さくら', { bg: '#f7d6de', fg: '#c02a50' }).image, cell(9).px, cell(9).py, C, C);
   x.drawImage(chochinTex('花見', { bg: '#fbf3ea', fg: '#c02a50' }).image, cell(10).px, cell(10).py, C, C);
+  // standing shop signs (narrow, drawn into the left half of a cell) and a vending machine front
+  [['甘味', '#3a2414', '#f4ead4'], ['和菓子', '#f2ecdc', '#6a1a24'], ['抹茶', '#2a4a2a', '#f2ecdc']].forEach(([t, bg, fg], i) => { const q = cell(12 + i); x.drawImage(signTex(t, { bg, fg, border: fg }).image, q.px, q.py, C / 2, C); });
+  { const q = cell(15); x.fillStyle = '#e8eaec'; x.fillRect(q.px, q.py, C, C); x.fillStyle = '#20242a'; x.fillRect(q.px + 14, q.py + 20, C - 28, 120);
+    const dc = ['#c83a2a', '#e8c040', '#3a7ac8', '#2a8a4a', '#f2f2f2', '#8a4a2a', '#e86a2a'];
+    for (let r = 0; r < 3; r++) for (let k = 0; k < 7; k++) { x.fillStyle = dc[(r * 3 + k) % 7]; x.fillRect(q.px + 22 + k * 31, q.py + 30 + r * 38, 18, 28); x.fillStyle = '#f04030'; x.fillRect(q.px + 24 + k * 31, q.py + 60 + r * 38, 14, 3); }
+    x.fillStyle = '#3a3e44'; x.fillRect(q.px + 30, q.py + 180, 100, 30); x.fillStyle = '#c8241a'; x.fillRect(q.px, q.py, C, 12); }
   { const q = cell(11); x.fillStyle = '#e8e2d6'; x.fillRect(q.px, q.py, C, C); for (let i = 0; i < 200; i++) { x.fillStyle = `rgba(80,60,40,${R() * 0.06})`; x.fillRect(q.px + R() * C, q.py + R() * C, R.range(3, 20), R.range(2, 8)); } }
   return { tex: toTex(c), cell };
 }
@@ -282,7 +295,28 @@ export default {
         sb.add(boxB(0.9, 0.05, w + 0.2), R.pick(['#3a3e44', '#4a4038']), [fx - k * 0.35, 2.55, zc], [0, 0, k * 0.3]);
         if (floors === 2) front(R() < 0.5 ? 2 : (dark ? 0 : 3), Math.min(w - 1.6, 3.6), 1.1, h + 0.55, R.range(-0.5, 0.5));
         facades.push({ x: fx, z: zc, w });
+        // life at the front: posts, potted plants, bicycles, a standing sign, AC units
+        const out = (d) => fx - k * d;
+        for (let j = 1; j < 3; j++) sb.add(boxB(0.14, 2.45, 0.14), '#2a2018', [out(0.06), 0, zc - w / 2 + (j * w) / 3]);
+        if (floors === 2) { sb.add(boxB(0.5, 0.06, w * 0.7), '#3a2a1e', [out(0.25), h + 0.15, zc]); for (let q = -w * 0.35; q <= w * 0.35; q += 0.6) sb.add(boxB(0.04, 0.6, 0.04), '#3a2a1e', [out(0.48), h + 0.2, zc + q]); sb.add(boxB(0.04, 0.05, w * 0.7), '#3a2a1e', [out(0.48), h + 0.8, zc]); }
+        for (let j = 0; j < R.int(0, 3); j++) { const pz = zc + R.range(-w / 2 + 0.4, w / 2 - 0.4); sb.add(cylB(0.2, 0.15, 0.36, 8), R.pick(['#6a4a3a', '#3a3a40', '#8a5a3a', '#4a5a6a']), [out(0.35), 0, pz]); for (let q = 0; q < 4; q++) sb.add(new THREE.IcosahedronGeometry(R.range(0.13, 0.22), 1), R.pick(['#2e5a26', '#3a6a2a', '#4a7a30']), [out(0.35) + R.range(-0.1, 0.1), 0.42 + R.range(0, 0.25), pz + R.range(-0.1, 0.1)]); if (R() < 0.5) for (let q = 0; q < 5; q++) sb.add(new THREE.IcosahedronGeometry(0.04, 0), R.pick(['#e8d040', '#e84a6a', '#f4f0f0']), [out(0.35) + R.range(-0.15, 0.15), 0.55 + R.range(0, 0.25), pz + R.range(-0.15, 0.15)]); }
+        if (R() < 0.18) { // a bicycle leaning against the wall
+          const bz = zc + R.range(-w / 3, w / 3), bx = out(0.45), bk = new Builder();
+          for (const dz of [-0.52, 0.52]) bk.add(new THREE.TorusGeometry(0.32, 0.022, 5, 18), '#1a1a1a', [0, 0.33, dz], [0, Math.PI / 2, 0]);
+          const fcol = R.pick(['#c8c8c4', '#2a3a6a', '#8a2a2a', '#e8e0c8']);
+          bk.add(boxB(0.03, 0.03, 1.0), fcol, [0, 0.55, 0]); bk.add(boxB(0.03, 0.5, 0.03), fcol, [0, 0.33, -0.1], [0.25, 0, 0]); bk.add(boxB(0.03, 0.55, 0.03), fcol, [0, 0.33, 0.48], [-0.3, 0, 0]);
+          bk.add(boxB(0.12, 0.04, 0.24), '#1a1a1a', [0, 0.84, -0.15]); bk.add(boxB(0.5, 0.025, 0.025), '#888', [0, 0.95, 0.46]); bk.add(boxB(0.3, 0.2, 0.25), '#8a8a86', [0, 0.78, 0.62]);
+          sb.add(bk.build(), '#fff', [bx, 0, bz], [0, 0, k * 0.12], [1, 1, 1], { keepColor: true });
+        }
+        if (kind >= 0.4 && kind < 0.7 && R() < 0.8) { const sg = new THREE.PlaneGeometry(0.42, 1.1); remap(sg, { ...atlas.cell(12 + R.int(0, 2)), du: 0.125 }); for (const e of [1, -1]) ab.add(sg.clone(), '#fff', [out(0.9), 0.62, zc - w * 0.3 + e * 0.02], [0, ry + (e > 0 ? 0 : Math.PI), 0]); sb.add(boxB(0.06, 0.08, 0.5), '#2a1e14', [out(0.9), 0, zc - w * 0.3]); }
+        if (floors === 2 && R() < 0.5) { const az = zc + R.range(-w / 3, w / 3); sb.add(boxB(0.3, 0.55, 0.75), '#dcdcd4', [out(-0.0) - k * 0.15, h + 1.3, az]); }
       }
+      // a drinks machine and a red postbox at the path's edge
+      for (const vz of k < 0 ? [-24, -148] : [-88, -210]) {
+        const vx = k * (HW + 6.4), vm = new Builder(); vm.add(boxB(0.75, 1.82, 1.0), '#e4e6e8'); const fp = new THREE.PlaneGeometry(0.95, 1.7); remap(fp, atlas.cell(15)); ab.add(fp, '#fff', [vx - k * 0.385, 0.95, vz], [0, k < 0 ? Math.PI / 2 : -Math.PI / 2, 0]);
+        sb.add(vm.build(), '#fff', [vx, 0, vz], [0, 0, 0], [1, 1, 1], { keepColor: true });
+      }
+      if (k > 0) { sb.add(cylB(0.2, 0.2, 1.0, 12), '#c8241a', [HW + 6.3, 0.25, -152]); sb.add(new THREE.SphereGeometry(0.2, 12, 6, 0, TAU, 0, Math.PI / 2), '#c8241a', [HW + 6.3, 1.25, -152]); sb.add(cylB(0.08, 0.08, 0.25, 8), '#3a3a3a', [HW + 6.3, 0, -152]); }
       // a second and third row of roofs behind
       for (let zz = Z0; zz > Z1 + 10; zz -= R.range(6, 10)) {
         if (Math.abs(zz - VIA) < 8) continue;
