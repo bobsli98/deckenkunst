@@ -251,7 +251,7 @@ export function windowsTex(seed, { cols = 6, rows = 8, lit = 0.55, warm = true }
 export function posterTex(seed, title, { w = 256, h = 192, font = GOTHIC } = {}) {
   const R = rng(seed), [c, x] = canvas(w, h);
   const hue = R() * 360;
-  const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, `hsl(${hue},70%,62%)`); g.addColorStop(1, `hsl(${(hue + 50) % 360},75%,45%)`);
+  const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, `hsl(${hue},45%,66%)`); g.addColorStop(1, `hsl(${(hue + 50) % 360},50%,48%)`);
   x.fillStyle = g; x.fillRect(0, 0, w, h);
   for (let i = 0; i < 4; i++) { x.fillStyle = `hsla(${(hue + 180) % 360},80%,${R.range(60, 90)}%,0.7)`; x.beginPath(); x.arc(R() * w, R() * h, R.range(15, 60), 0, 7); x.fill(); }
   x.fillStyle = '#fff'; x.strokeStyle = 'rgba(0,0,0,0.5)'; x.lineWidth = 4;

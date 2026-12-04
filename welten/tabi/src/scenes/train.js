@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Path, Builder, boxB, cylB, clamp, smooth, lerp, rng, TAU, roundNormals } from '../util.js';
 import { stdMat, glowMat } from '../mats.js';
 import { Rig } from '../camera.js';
-import { houseGeo, instanced, toriiGeo, broadleafGeos, personGeo, COL } from '../props.js';
+import { houseGeo, instanced, toriiGeo, broadleafGeos, personGeo, COL, roofInto } from '../props.js';
 import { ridges, foliage } from '../scenery.js';
 import { posterTex, ledTex, stationSignTex, windowsTex, clumpTex, glowTex, signTex, GOTHIC } from '../textures.js';
 import { glowSprites } from '../fx.js';
@@ -77,7 +77,7 @@ export default {
       // ceiling light strips
       const lb = new Builder();
       for (const z of [-0.45, 0.45]) for (let x = -9; x < 9; x += 1.9) lb.add(boxB(1.6, 0.04, 0.12), '#ffffff', [x + 0.95, 2.25, z]);
-      const lights = new THREE.Mesh(lb.build(), glowMat('#eef4ff', 2.2)); car.add(lights);
+      const lights = new THREE.Mesh(lb.build(), glowMat('#eef4ff', 1.6)); car.add(lights);
       // door panels (both sides); right side (+z) opens at the station
       const dm = stdMat({ vertexColors: false, color: '#b9bcc0', roughness: 0.35, metalness: 0.6 });
       for (const k of [-1, 1]) for (const d of doors) for (const s of [-1, 1]) {
@@ -95,8 +95,8 @@ export default {
       const ads = ['温泉の旅', '夏祭り', '新発売', '英会話', '鎌倉の寺', '花火大会', '駅弁フェア', '紅葉狩り', 'お茶', '美術館'];
       for (let x = -8.5; x < 9; x += 2.6) {
         const t = posterTex(seedBase + x * 10 | 0, R.pick(ads), { w: 256, h: 180 });
-        const ad = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.5), stdMat({ map: t, vertexColors: false, side: THREE.DoubleSide, roughness: 0.7 }));
-        ad.position.set(x, 1.95, 0); ad.rotation.y = Math.PI / 2; ad.rotation.z = 0; car.add(ad); ad.userData.sway = R() * 6;
+        const ad = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.42), stdMat({ map: t, vertexColors: false, side: THREE.DoubleSide, roughness: 0.7 }));
+        ad.position.set(x, 2.06, 0); ad.rotation.y = Math.PI / 2; ad.rotation.z = 0; car.add(ad); ad.userData.sway = R() * 6;
         car.userData.ads = car.userData.ads || []; car.userData.ads.push(ad);
       }
       for (const k of [-1, 1]) for (let x = -8.8; x < 9; x += 3.2) {
@@ -113,7 +113,7 @@ export default {
       const glass = new THREE.MeshBasicMaterial({ color: '#8fa8b0', transparent: true, opacity: 0.06, depthWrite: false, side: THREE.DoubleSide });
       for (const k of [-1, 1]) { const g = new THREE.Mesh(new THREE.PlaneGeometry(HL * 2, 1.0), glass); g.position.set(0, 1.38, k * HW); g.userData.noRefl = true; car.add(g); }
       // interior lights
-      for (const x of [-6, 0, 6]) { const l = new THREE.PointLight('#eef3ff', 16, 11, 1.3); l.position.set(x, 2.1, 0); car.add(l); }
+      for (const x of [-6, 0, 6]) { const l = new THREE.PointLight('#eef3ff', 9, 11, 1.3); l.position.set(x, 2.1, 0); car.add(l); }
       // other passengers
       const pl = [];
       const pcols = ['#2a2c33', '#3a3530', '#5a4a3a', '#1e2430', '#6a2a2a', '#283a2e'];
@@ -178,7 +178,7 @@ export default {
       if (zone === 'town' || zone === 'station' || zone === 'rice2') {
         for (let x = x0 + 4; x < x1; x += cr.range(9, 13)) {
           if (crossings.some((c) => Math.abs(c - x) < 8)) continue;
-          for (const side of [-1, 1]) { let z = side * cr.range(11, 14); for (let r = 0; r < (zone === 'rice2' && side > 0 ? 1 : 4); r++) { if (cr.chance(0.8)) addHouse(x + cr.range(-1, 1), z, -side); z += side * cr.range(11, 15); } }
+          for (const side of [-1, 1]) { let z = side * cr.range(zone === 'station' && side > 0 ? 22 : 17, zone === 'station' && side > 0 ? 25 : 21); for (let r = 0; r < (zone === 'rice2' && side > 0 ? 1 : 4); r++) { if (cr.chance(0.8)) addHouse(x + cr.range(-1, 1), z, -side); z += side * cr.range(11, 15); } }
         }
       }
       if (zone === 'rice' || zone === 'rice2') {
@@ -209,7 +209,7 @@ export default {
         for (let x = x0; x < x1; x += 1.4) if ((Math.sin(x * 0.03) > -0.2)) for (let r = 0; r < 3; r++) tl.push({ x: x + cr.range(-0.5, 0.5), y: -1.4 + r * 0.5, z: 30 + r * 1.2 + cr.range(-0.5, 0.5), ry: cr() * 6, rx: cr() * 2, s: cr.range(0.9, 1.1) });
         g.add(instanced(tetra, stdMat({ detail: 0.6, detailScale: 3 }), tl, { shadow: false }));
         // houses on the inland side
-        for (let x = x0 + 4; x < x1; x += cr.range(10, 14)) { let z = -cr.range(11, 14); for (let r = 0; r < 3; r++) { if (cr.chance(0.75)) addHouse(x, z, 1); z -= cr.range(11, 15); } }
+        for (let x = x0 + 4; x < x1; x += cr.range(10, 14)) { let z = -cr.range(16, 20); for (let r = 0; r < 3; r++) { if (cr.chance(0.75)) addHouse(x, z, 1); z -= cr.range(11, 15); } }
       }
       // level crossing
       for (const cx of crossings) if (cx >= x0 && cx < x1) {
@@ -241,6 +241,23 @@ export default {
             tb.add(boxB(1.8, 0.45, 0.45), '#3a6aa0', [xStop - 4, FLOOR - 0.25, 5.4]);
             const vm = new THREE.Mesh(boxB(1.0, 1.8, 0.75), stdMat({ vertexColors: false, color: '#d8302a', roughness: 0.4 })); vm.position.set(xStop + 8, FLOOR - 0.25, 5.6); g.add(vm);
             const vf = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1.0), new THREE.MeshBasicMaterial({ map: signTex('つめた〜い', { w: 128, h: 160, bg: '#e8f4ff', fg: '#1a4aa0', vertical: false }), color: new THREE.Color(2, 2, 2), toneMapped: false })); vf.position.set(xStop + 8, FLOOR + 0.75, 5.22); vf.rotation.y = Math.PI; g.add(vf);
+            // the station house behind the platform: wooden walls, tiled roof, lit windows and its name board
+            {
+              const bx = xStop - 3, bz = 12.5;
+              tb.add(boxB(16, 3.4, 6), '#e6dcc4', [bx, -0.3, bz], [0, 0, 0], [1, 1, 1], { jitter: 0.03 });
+              tb.add(boxB(16.1, 1.1, 6.1), '#6a4a32', [bx, -0.3, bz]);
+              for (let x = -8; x <= 8; x += 2) tb.add(boxB(0.16, 3.4, 0.16), '#4a3424', [bx + x, -0.3, bz - 3.02]);
+              roofInto(tb, { x: bx, y: 3.1, z: bz, w: 16, d: 6, pitch: 0.48, over: 1.1, thick: 0.18, color: '#3e4a56', hip: true });
+              for (let x = -6; x <= 6; x += 3) if (Math.abs(x) > 1) wins.push({ x: bx + x, y: 1.3, z: bz - 3.04, ry: Math.PI, s: 1 });
+              tb.add(boxB(2.2, 2.4, 0.08), '#2a2018', [bx, -0.3, bz - 3.03]); // entrance
+              const nb = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.8), new THREE.MeshBasicMaterial({ map: signTex('夕凪駅', { w: 512, h: 96, bg: '#f4efe2', fg: '#1a1a1a', vertical: false, border: '#3a2a1a' }), color: new THREE.Color(1.3, 1.25, 1.15), toneMapped: false }));
+              nb.position.set(bx, 2.75, bz - 3.12); nb.rotation.y = Math.PI; g.add(nb);
+              // low fence along the back of the platform, flower boxes, trees behind
+              for (let x = p0 + 1; x < p1 - 1; x += 2) tb.add(boxB(0.08, 1.0, 0.08), '#e8e8e4', [x, FLOOR - 0.25, 6.3]);
+              for (const y of [0.45, 0.9]) tb.add(boxB(p1 - p0 - 2, 0.06, 0.05), '#e8e8e4', [pm, FLOOR - 0.25 + y, 6.3]);
+              for (let x = xStop - 30; x < xStop + 30; x += 7.5) { tb.add(boxB(1.6, 0.4, 0.45), '#8a6a4a', [x, FLOOR - 0.25, 5.95]); for (let f = 0; f < 7; f++) tb.add(new THREE.IcosahedronGeometry(0.11, 0), cr.pick(['#e83a3a', '#f4d040', '#f080b0', '#ffffff', '#3a7a2a']), [x - 0.65 + f * 0.22, FLOOR + 0.22, 5.95 + cr.range(-0.1, 0.1)]); }
+              for (let j = 0; j < 10; j++) trees.push({ x: bx + cr.range(-22, 22), y: -0.3, z: cr.range(17, 24), ry: cr() * 6, s: cr.range(0.9, 1.4) });
+            }
             const peeps = [];
             for (let i = 0; i < 4; i++) peeps.push({ x: xStop + cr.range(-14, 14), y: FLOOR - 0.25, z: cr.range(4.0, 5.6), ry: Math.PI + cr.range(-0.5, 0.5), s: cr.range(0.95, 1.05) });
             g.add(instanced(personGeo(cr, { coat: '#2a3040' }), stdMat({}), peeps.slice(0, 2)));
