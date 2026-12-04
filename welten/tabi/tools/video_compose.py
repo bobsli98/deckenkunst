@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cuts the clips rendered by tools/video.mjs into a short trailer: title card, the six places with their
+"""Cuts the clips rendered by tools/video.mjs into a short trailer: title card, the nine places with their
 location titles (as in the app), crossfades, and the offline-rendered soundscapes (tools/audio.mjs).
 usage: python3 tools/video_compose.py out.mp4"""
 import json, os, subprocess, sys
@@ -10,13 +10,16 @@ ROOT = 'shots/video'
 JP = '/usr/share/fonts/opentype/ipafont-gothic/ipagp.ttf'
 SERIF = '/usr/share/fonts/truetype/freefont/FreeSerif.ttf'
 SERIF_I = '/usr/share/fonts/truetype/freefont/FreeSerifItalic.ttf'
-CLIPS = [  # dir, audio, title
-    ('1_torii', 'torii', ('千本鳥居', 'Tausend Tore', 'Morgen am Berg der Füchse', '朝')),
-    ('2_bamboo', 'bamboo', ('竹林の小径', 'Der Bambushain', 'Mittag, wenn der Wind durch die Halme geht', '昼')),
-    ('3_garden', 'garden', ('庭園', 'Der Tempelgarten', 'Herbstnachmittag am Koi-Teich', '秋')),
-    ('4_train', 'train', ('各駅停車', 'Der Lokalzug', 'Abendfahrt ans Meer', '夕')),
-    ('5_alley', 'alley', ('思い出横丁', 'Die Gasse der Erinnerungen', 'Abends, wenn die Laternen angehen', '宵')),
-    ('6_neon', 'neon', ('夢見通り', 'Neon im Regen', 'Nachts in der Stadt', '夜')),
+CLIPS = [  # dir, audio, title (as in the app)
+    ('1_fuji', 'fuji', ('逆さ富士', 'Fuji im Spiegel', 'Morgendämmerung am stillen See', '暁')),
+    ('2_torii', 'torii', ('千本鳥居', 'Tausend Tore', 'Morgen am Berg der Füchse', '朝')),
+    ('3_sakura', 'sakura', ('花筏', 'Blütenflöße', 'Frühlingsmorgen am Kirschblütenkanal', '春')),
+    ('4_bamboo', 'bamboo', ('竹林の小径', 'Der Bambushain', 'Mittag, wenn der Wind durch die Halme geht', '昼')),
+    ('5_garden', 'garden', ('庭園', 'Der Tempelgarten', 'Herbstnachmittag am Koi-Teich', '秋')),
+    ('6_train', 'train', ('各駅停車', 'Der Lokalzug', 'Abendfahrt ans Meer', '夕')),
+    ('7_alley', 'alley', ('思い出横丁', 'Die Gasse der Erinnerungen', 'Abends, wenn die Laternen angehen', '宵')),
+    ('8_neon', 'neon', ('夢見通り', 'Neon im Regen', 'Nachts in der Stadt', '夜')),
+    ('9_onsen', 'onsen', ('雪見風呂', 'Bad im Schnee', 'Winternacht im Bergonsen', '冬')),
 ]
 f = lambda p, s: ImageFont.truetype(p, s)
 smooth = lambda a, b, x: 0.0 if x <= a else 1.0 if x >= b else (lambda u: u * u * (3 - 2 * u))((x - a) / (b - a))
