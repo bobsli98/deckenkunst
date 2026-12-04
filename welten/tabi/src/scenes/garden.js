@@ -1,7 +1,7 @@
 // 3 · 庭園 – a temple garden on an autumn afternoon: along the veranda past the raked rock garden, sit a while,
 // then through the moss garden, past the shishi-odoshi, to the top of a red arched bridge over the koi pond.
 import * as THREE from 'three';
-import { Path, heightMesh, Builder, boxB, cylB, clamp, smooth, fbm, lerp, roundNormals, TAU, vnoise } from '../util.js';
+import { rng, Path, heightMesh, Builder, boxB, cylB, clamp, smooth, fbm, lerp, roundNormals, TAU, vnoise } from '../util.js';
 import { stdMat } from '../mats.js';
 import { Rig } from '../camera.js';
 import { stoneLanternGeo, instanced, crossQuads, broadleafGeos, COL, roofInto, pagodaGeo } from '../props.js';
@@ -42,7 +42,7 @@ export default {
       return h;
     };
     const cMoss = new THREE.Color('#4d6b26'), cMoss2 = new THREE.Color('#6f8a32'), cSoil = new THREE.Color('#5a4630'), cMud = new THREE.Color('#3a3224'), cLeaf = new THREE.Color('#a8401c');
-    const tg = heightMesh(-75, -40, 45, 45, 0.5, groundH, (x, z, y, c) => {
+    const tg = heightMesh(-75, -40, 45, 82, 0.6, groundH, (x, z, y, c) => {
       const n = fbm(x * 0.4, z * 0.4, 3), d = pondD(x, z);
       c.copy(cMoss).lerp(cMoss2, n);
       if (fbm(x * 0.6 + 7, z * 0.6, 2) > 0.62) c.lerp(cLeaf, 0.5);
@@ -63,7 +63,7 @@ export default {
       const b = new Builder(), x0 = -11, x1 = 21, z0 = -9, zE = 0;
       b.add(boxB(x1 - x0, 0.66, zE - z0), '#5a4a3a', [(x0 + x1) / 2, 0, (z0 + zE) / 2]);
       // posts along the veranda edge and the wall line
-      for (let x = x0; x <= x1 + 0.01; x += 4.0) { b.add(boxB(0.15, 3.3, 0.15), COL.woodDark, [x, 0, 1.85]); } for (let x = x0; x <= x1 + 0.01; x += 2.0) b.add(boxB(0.2, 2.7, 0.2), COL.woodDark, [x, 0.6, zE]);
+      for (const x of [-11, -7, -3, 1, 3.6, 10.4, 14, 17.5, 21]) { b.add(boxB(0.15, 3.3, 0.15), COL.woodDark, [x, 0, 1.85]); } // wide bay where we sit for (let x = x0; x <= x1 + 0.01; x += 2.0) b.add(boxB(0.2, 2.7, 0.2), COL.woodDark, [x, 0.6, zE]);
       b.add(boxB(x1 - x0 + 0.3, 0.25, 0.25), COL.woodDark, [(x0 + x1) / 2, 3.3, 1.85]);
       b.add(boxB(x1 - x0 + 0.3, 0.3, 0.25), COL.woodDark, [(x0 + x1) / 2, 3.25, zE]);
       // interior: tatami floor and back wall
@@ -73,6 +73,13 @@ export default {
       // fusuma painting hint on the back wall: gold panels
       for (let x = x0 + 1; x < x1 - 1; x += 2) b.add(boxB(1.8, 1.8, 0.05), '#b8984e', [x + 1, 0.9, z0 + 0.32]);
       roofInto(b, { x: (x0 + x1) / 2, y: 3.45, z: -3.6, w: x1 - x0, d: 11, pitch: 0.42, over: 2.2, thick: 0.25, color: '#3a3e42' });
+      // underside of the eave: board soffit, rafters (taruki) and a fascia board
+      {
+        const zE2 = -3.6 + 7.7, sl = 0.42, ang = Math.atan(sl), len = (zE2 - 0.1) / Math.cos(ang), ym = 3.45 + (zE2 - (zE2 + 0.1) / 2) * sl - 0.17;
+        b.add(boxB(x1 - x0 + 4.4, 0.03, len), '#b08a62', [(x0 + x1) / 2, ym, (zE2 + 0.1) / 2], [ang, 0, 0]);
+        for (let x = x0 - 2.1; x <= x1 + 2.1; x += 0.42) b.add(boxB(0.07, 0.09, len), '#8a6444', [x, ym - 0.09, (zE2 + 0.1) / 2], [ang, 0, 0]);
+        b.add(boxB(x1 - x0 + 4.4, 0.26, 0.06), '#6a4c34', [(x0 + x1) / 2, 3.3, zE2 - 0.05]);
+      }
       const hall = new THREE.Mesh(b.build(), stdMat({ side: THREE.DoubleSide, detail: 0.3, detailScale: 2 })); hall.castShadow = hall.receiveShadow = true; root.add(hall);
       // veranda deck: wooden planks
       const wt = woodTex(R() * 1e3 | 0, [140, 100, 64]); wt.repeat.set(16, 1);
@@ -91,8 +98,8 @@ export default {
     const islands = [];
     {
       const X0 = -11, X1 = 21, Z0 = 1.95, Z1 = 15.6, W = X1 - X0, D = Z1 - Z0;
-      const n = R.int(3, 5);
-      for (let i = 0; i < n; i++) islands.push({ x: lerp(X0 + 3, X1 - 3, (i + R.range(0.2, 0.8)) / n), z: R.range(Z0 + 4.5, Z1 - 3), r: R.range(0.9, 2.0) });
+      const n = 5, rs = [2.0, 1.6, 1.3, 1.1, 0.9]; for (let i = rs.length - 1; i > 0; i--) { const j = R.int(0, i); [rs[i], rs[j]] = [rs[j], rs[i]]; }
+      for (let i = 0; i < n; i++) islands.push({ x: lerp(X0 + 3, X1 - 3, (i + R.range(0.25, 0.75)) / n), z: lerp(Z0 + 4.5, Z1 - 3.2, (i % 2 ? 0.75 : 0.25) + R.range(-0.25, 0.25)), r: rs[i] });
       const PX = 2048, PY = Math.round(PX * D / W), k = PX / W;
       const [c, x] = canvas(PX, PY);
       x.fillStyle = '#d9d5cc'; x.fillRect(0, 0, PX, PY);
@@ -112,35 +119,90 @@ export default {
       // the rocks with moss collars
       const rb = new Builder(), mb = new Builder();
       for (const is of islands) {
-        const nr = R.int(1, 3);
+        const nr = is.r > 1.5 ? 3 : R.int(1, 3), a0 = R() * TAU;
         for (let j = 0; j < nr; j++) {
-          const rg = rockGeo(R, { r: is.r * (j ? R.range(0.35, 0.55) : 0.7), flat: R.range(0.7, 1.2), detail: 2 });
-          const a = R() * TAU, off = j ? is.r * 0.6 : 0;
-          rb.add(rg, new THREE.Color().setHSL(0.08, 0.06, R.range(0.32, 0.45)), [is.x + Math.cos(a) * off, 0, is.z + Math.sin(a) * off], [0, R() * 6, 0]);
+          // one tall standing stone, its companions low and flat
+          const rg = rockGeo(R, { r: is.r * (j ? R.range(0.3, 0.45) : 0.55), flat: j ? R.range(0.55, 0.9) : R.range(1.2, 1.75), detail: 3 });
+          const a = a0 + j * 2.3, off = j ? is.r * R.range(0.55, 0.75) : 0;
+          rb.add(rg, new THREE.Color().setHSL(R.range(0.06, 0.12), R.range(0.04, 0.1), R.range(0.3, 0.46)), [is.x + Math.cos(a) * off, -0.05, is.z + Math.sin(a) * off], [R.range(-0.12, 0.12), R() * 6, R.range(-0.12, 0.12)]);
         }
-        const moss = new THREE.CylinderGeometry(is.r + 0.15, is.r + 0.25, 0.12, 20); moss.translate(0, 0.06, 0);
-        mb.add(moss, '#4f6e24', [is.x, 0, is.z], [0, 0, 0], [1, 1, 1], { jitter: 0.3 });
+        const moss = rockGeo(R, { r: is.r + 0.45, flat: 0.16, detail: 3 });
+        mb.add(moss, '#56762a', [is.x, -0.02, is.z], [0, R() * 6, 0], [1, 1, R.range(0.75, 0.95)], { jitter: 0.25 });
       }
       const rocks = new THREE.Mesh(rb.build(), stdMat({ detail: 0.8, detailScale: 2.5, roughness: 0.9 })); rocks.castShadow = rocks.receiveShadow = true; root.add(rocks);
-      const mm = new THREE.Mesh(mb.build(), stdMat({ detail: 0.8, detailScale: 6 })); mm.receiveShadow = true; root.add(mm);
-      // earthen wall with five white lines and a tiled cap
+      const mm = new THREE.Mesh(mb.build(), stdMat({ detail: 1.0, detailScale: 9, roughness: 1 })); mm.receiveShadow = true; root.add(mm);
+      // oil-earthen wall (abura-dobei): ochre with stains that ran down over the decades, and a tiled cap
+      {
+        const PW = 2048, PH = 160, [c2, x2] = canvas(PW, PH), WR = rng(R() * 1e4 | 0);
+        x2.fillStyle = '#c29457'; x2.fillRect(0, 0, PW, PH);
+        for (let i = 0; i < 900; i++) { const px = WR() * PW, py = WR() * PH, r = 6 + WR() * 40; x2.fillStyle = `rgba(${WR() < 0.5 ? '120,80,40' : '220,180,120'},${0.03 + WR() * 0.06})`; x2.beginPath(); x2.ellipse(px, py, r * 1.6, r * 0.6, 0, 0, TAU); x2.fill(); }
+        for (let i = 0; i < 70; i++) { // stains
+          const px = WR() * PW, w = 10 + WR() * 70, y0 = WR() < 0.6 ? 0 : WR() * PH * 0.5, h = 30 + WR() * 120;
+          const g = x2.createLinearGradient(0, y0, 0, y0 + h); const a = 0.08 + WR() * 0.22;
+          g.addColorStop(0, `rgba(70,45,25,${a})`); g.addColorStop(1, 'rgba(70,45,25,0)');
+          x2.fillStyle = g; x2.beginPath(); x2.moveTo(px, y0); x2.bezierCurveTo(px + w * 0.3, y0 + h * 0.6, px + w * 0.9, y0 + h * 0.5, px + w, y0); x2.fill();
+        }
+        for (let y = 8; y < PH; y += 12 + WR() * 6) { x2.fillStyle = 'rgba(90,60,30,0.08)'; x2.fillRect(0, y, PW, 1.5); }
+        const gb = x2.createLinearGradient(0, PH * 0.75, 0, PH); gb.addColorStop(0, 'rgba(60,45,30,0)'); gb.addColorStop(1, 'rgba(60,45,30,0.45)'); x2.fillStyle = gb; x2.fillRect(0, 0, PW, PH);
+        const wt2 = toTex(c2, { aniso: 8 });
+        const wm = stdMat({ map: wt2, vertexColors: false, roughness: 0.95, detail: 0.5, detailScale: 3 });
+        const front = new THREE.Mesh(boxB(W + 0.6, 2.3, 0.5), wm); front.position.set((X0 + X1) / 2, 0, Z1 + 0.3);
+        const sideW = new THREE.Mesh(boxB(0.5, 2.3, D + 0.6), wm); sideW.position.set(X1 + 0.3, 0, (Z0 + Z1) / 2);
+        for (const m of [front, sideW]) { m.castShadow = m.receiveShadow = true; root.add(m); }
+      }
       const wb = new Builder();
-      wb.add(boxB(W + 0.6, 2.3, 0.5), '#c99a58', [(X0 + X1) / 2, 0, Z1 + 0.3]);
-      for (let i = 0; i < 5; i++) wb.add(boxB(W + 0.62, 0.05, 0.52), '#f0ead8', [(X0 + X1) / 2, 1.3 + i * 0.16, Z1 + 0.3]);
-      wb.add(boxB(0.5, 2.3, D + 0.6), '#c99a58', [X1 + 0.3, 0, (Z0 + Z1) / 2]);
-      roofInto(wb, { x: (X0 + X1) / 2, y: 2.3, z: Z1 + 0.3, w: W + 0.6, d: 0.6, pitch: 0.55, over: 0.35, thick: 0.1, color: '#3a3d40', hip: false });
-      roofInto(wb, { x: X1 + 0.3, y: 2.3, z: (Z0 + Z1) / 2, w: D + 0.6, d: 0.6, pitch: 0.55, over: 0.35, thick: 0.1, color: '#3a3d40', hip: false, rotY: Math.PI / 2 });
-      const wall = new THREE.Mesh(wb.build(), stdMat({ detail: 0.4, detailScale: 1.5, side: THREE.DoubleSide })); wall.castShadow = wall.receiveShadow = true; root.add(wall);
+      // straight tiled cap (a bent roof would sag over 30 m): two slabs, a ridge and rows of round tiles
+      const cap = (cx, cz, len, ry) => {
+        for (const sd of [-1, 1]) wb.add(boxB(len + 0.9, 0.07, 0.66), '#3a3d40', [cx + (ry ? sd * 0.27 : 0), 2.3, cz + (ry ? 0 : sd * 0.27)], [sd * 0.5, ry, 0], [1, 1, 1], { order: 'YXZ' });
+        wb.add(boxB(len + 1.0, 0.16, 0.18), '#2e3134', [cx, 2.42, cz], [0, ry, 0]);
+        for (let u = -len / 2 - 0.4; u <= len / 2 + 0.4; u += 0.24) for (const sd of [-1, 1]) {
+          const tg = new THREE.CylinderGeometry(0.045, 0.045, 0.7, 5, 1, false, 0, Math.PI); tg.rotateX(Math.PI / 2); tg.rotateX(sd * 0.5);
+          if (ry) tg.rotateY(ry);
+          wb.add(tg, '#45494d', ry ? [cx + sd * 0.3, 2.33, cz + u] : [cx + u, 2.33, cz + sd * 0.3]);
+        }
+      };
+      cap((X0 + X1) / 2, Z1 + 0.3, W + 0.6, 0);
+      cap(X1 + 0.3, (Z0 + Z1) / 2, D + 0.6, Math.PI / 2);
+      // a narrow strip of white sand and a drip line of pebbles along the wall foot
+      wb.add(boxB(W, 0.04, 0.4), '#8a8378', [(X0 + X1) / 2, 0, Z1 - 0.15], [0, 0, 0], [1, 1, 1], { jitter: 0.15 });
+      const wall = new THREE.Mesh(wb.build(), stdMat({ detail: 0.4, detailScale: 4, side: THREE.DoubleSide })); wall.castShadow = wall.receiveShadow = true; root.add(wall);
       // pagoda roof peeking over the wall, far away
-      const pg = new THREE.Mesh(pagodaGeo({ h: 32 }), stdMat({ side: THREE.DoubleSide })); pg.position.set(2, -2, 75); root.add(pg);
+      const pg = new THREE.Mesh(pagodaGeo({ h: 24 }), stdMat({ side: THREE.DoubleSide })); pg.position.set(2, groundH(2, 72) - 0.4, 72); root.add(pg);
+    }
+
+    // ---------- distant wooded hills (autumn mixed forest), so the horizon isn't a flat edge ----------
+    {
+      const hb = new Builder(), cols = ['#5a6e34', '#6e7a3a', '#a0502a', '#b8762e', '#4a5e30', '#8a3a22'];
+      for (let i = 0; i < 15; i++) {
+        const a = (i / 15) * TAU + R.range(-0.1, 0.1), d = R.range(95, 140), r = R.range(35, 60);
+        const g = new THREE.SphereGeometry(1, 40, 14, 0, TAU, 0, Math.PI / 2), pp = g.attributes.position, v = new THREE.Vector3(), o = R() * 50;
+        const col = new Float32Array(pp.count * 3), c = new THREE.Color();
+        for (let k = 0; k < pp.count; k++) {
+          v.fromBufferAttribute(pp, k); const n = fbm(v.x * 3 + o, v.z * 3 + v.y * 2, 3);
+          v.multiplyScalar(1 + (n - 0.5) * 0.18); pp.setXYZ(k, v.x, v.y, v.z);
+          c.set(cols[Math.floor(fbm(v.x * 9 + o, v.z * 9 + v.y * 5, 2) * 1.6 * cols.length) % cols.length]); c.multiplyScalar(0.8 + n * 0.4); col.set([c.r, c.g, c.b], k * 3);
+        }
+        g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals();
+        g.scale(r, r * R.range(0.32, 0.5), r * 0.8);
+        hb.add(g, null, [Math.sin(a) * d - 10, -3, Math.cos(a) * d * 0.9 + 10], [0, R() * 6, 0], [1, 1, 1], { keepColor: true });
+      }
+      const hills = new THREE.Mesh(hb.build(), stdMat({ detail: 0.6, detailScale: 0.4, roughness: 1 })); root.add(hills);
     }
 
     // ---------- trees: maples, pines, clipped azaleas ----------
-    const mapleTexs = [mapleClumpTex(R() * 1e3 | 0, ['#d23a16', '#e8502a', '#b81e12', '#f06a30']), mapleClumpTex(R() * 1e3 | 0, ['#f0a030', '#e88a20', '#f6c040', '#d86a18']), mapleClumpTex(R() * 1e3 | 0, ['#c42a20', '#d8402a', '#e86848', '#9a1a14'])];
-    const mf = mapleTexs.map((t) => foliage(t, { wind: 0.22, windH: 6, emissive: 0.22 }));
-    const mv = [0, 1, 2].map(() => { const v = broadleafGeos(R, { h: R.range(5, 7), spread: R.range(2.5, 3.6), lean: R.range(0.05, 0.25), branches: 6 }); roundNormals(v.crown, 0, 0, 0.7); return v; });
-    const pineTex = clumpTex(R() * 1e3 | 0, ['#2e4a24', '#3a5a2a', '#24401e', '#46682e'], 'needle');
-    const pf = foliage(pineTex, { wind: 0.1, windH: 5, emissive: 0.12 });
+    // autumn mix: crimson and scarlet maples, orange, a few still green, yellow ginkgo; grey-brown bark
+    const KINDS = [
+      { pal: ['#d23a16', '#e8502a', '#b81e12', '#f06a30'], w: 0.26, h: [5, 7], sp: [2.5, 3.6], bark: '#5e5048' },
+      { pal: ['#f0a030', '#e88a20', '#f6c040', '#d86a18'], w: 0.2, h: [5, 7], sp: [2.5, 3.4], bark: '#5e5048' },
+      { pal: ['#c42a20', '#d8402a', '#e86848', '#9a1a14'], w: 0.2, h: [4.5, 6.5], sp: [2.6, 3.6], bark: '#55463e' },
+      { pal: ['#f2cc34', '#e8b820', '#f8dc58', '#d8a818'], w: 0.12, h: [8, 10], sp: [1.8, 2.4], bark: '#6a5e52', br: 7 },
+      { pal: ['#6a8a2c', '#8a9a34', '#c8902c', '#5a7a26'], w: 0.22, h: [5, 7], sp: [2.4, 3.4], bark: '#5e5048' },
+    ];
+    const mf = KINDS.map((k) => foliage(mapleClumpTex(R() * 1e3 | 0, k.pal), { wind: 0.22, windH: 6, emissive: 0.22 }));
+    const mv = KINDS.map((k) => { const v = broadleafGeos(R, { h: R.range(...k.h), spread: R.range(...k.sp), lean: R.range(0.05, 0.25), branches: k.br ?? 6, bark: k.bark }); roundNormals(v.crown, 0, 0, 0.7); return v; });
+    const pickKind = () => { let u = R(); for (let i = 0; i < KINDS.length; i++) { u -= KINDS[i].w; if (u <= 0) return i; } return 0; };
+    const pineTex = clumpTex(R() * 1e3 | 0, ['#3a5a2a', '#4a6c32', '#2e4c24', '#5a7c3a'], 'needle');
+    const pf = foliage(pineTex, { wind: 0.1, windH: 5, emissive: 0.32 });
     // cloud-pruned pine: crooked trunk and flat pads
     const pineGeos = [0, 1].map(() => {
       const tb = new Builder(), cards = [];
@@ -151,41 +213,52 @@ export default {
         if (i >= 1) {
           const side = new THREE.Vector3(R.range(-1, 1), 0, R.range(-1, 1)).normalize(), pad = p.clone().addScaledVector(side, R.range(0.6, 1.5)); pad.y += R.range(-0.2, 0.3);
           const bg = cylB(0.03, 0.05, pad.distanceTo(p), 5); bg.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), pad.clone().sub(p).normalize())); bg.translate(p.x, p.y, p.z); tb.add(bg, '#4a3a2e');
-          for (let k = 0; k < 7; k++) { const s = R.range(0.8, 1.3), c = new THREE.PlaneGeometry(s * 1.4, s); c.rotateX(-Math.PI / 2 + R.range(-0.35, 0.35)); c.rotateY(R() * 6); c.translate(pad.x + R.range(-0.5, 0.5), pad.y + R.range(0, 0.25), pad.z + R.range(-0.5, 0.5)); cards.push(c); }
+          for (let k = 0; k < 12; k++) { const s = R.range(0.6, 1.0), c = new THREE.PlaneGeometry(s * 1.3, s); c.rotateX(-Math.PI / 2 + R.range(-0.8, 0.8)); c.rotateY(R() * 6); c.translate(pad.x + R.range(-0.55, 0.55), pad.y + R.range(-0.05, 0.35), pad.z + R.range(-0.55, 0.55)); cards.push(c); }
         }
       }
-      for (let k = 0; k < 6; k++) { const s = R.range(0.9, 1.3), c = new THREE.PlaneGeometry(s * 1.4, s); c.rotateX(-Math.PI / 2 + R.range(-0.3, 0.3)); c.rotateY(R() * 6); c.translate(p.x + R.range(-0.4, 0.4), p.y + R.range(0, 0.2), p.z + R.range(-0.4, 0.4)); cards.push(c); }
-      const crown = mergeGeometries(cards); roundNormals(crown, 0, 0, 2.5);
+      for (let k = 0; k < 12; k++) { const s = R.range(0.7, 1.1), c = new THREE.PlaneGeometry(s * 1.4, s); c.rotateX(-Math.PI / 2 + R.range(-0.8, 0.8)); c.rotateY(R() * 6); c.translate(p.x + R.range(-0.4, 0.4), p.y + R.range(0, 0.2), p.z + R.range(-0.4, 0.4)); cards.push(c); }
+      const crown = mergeGeometries(cards); roundNormals(crown, 0, 0, 1.2);
       return { trunk: tb.build(), crown };
     });
-    const maples = [[], [], []], pines = [[], []], bushes = [];
+    const maples = KINDS.map(() => []), pines = [[], []], bushes = [];
     const free = (x, z, r = 1.5) => {
       if (x > -12 && z < 2.5 && z > -10) return false; // hall
       if (x > -11.5 && x < 21.5 && z > 1.5 && z < 16.5) return false; // rock garden
       if (pondD(x, z) < 0.6) return false;
+      if (Math.hypot(x + 15, z + 2) < 4) return false; // shishi-odoshi corner stays open
       const n = path.curve; // keep the path clear
       for (let s = ENG; s <= L; s += 1.5) { const p = path.at(s); if ((p.x - x) ** 2 + (p.z - z) ** 2 < r * r) return false; }
       return true;
     };
     // behind the wall (seen over it) and around the stroll garden
-    for (let i = 0; i < 1600 && maples.flat().length < 120; i++) {
-      const x = R.range(-70, 40), z = R.range(-35, 40);
+    for (let i = 0; i < 1600 && maples.flat().length < 150; i++) {
+      const x = R.range(-70, 40), z = R.range(-35, 70);
       const inStroll = x < -11; const behindWall = z > 17 && x > -14;
       if (!inStroll && !behindWall && !(x > 21.5)) continue;
       if (!free(x, z, 2.6)) continue;
+      if (behindWall && Math.abs(x - (7 - (z - 1) * 5 / 71)) < 5 + z * 0.06 && z < 80) continue; // keep the pagoda visible
       if (inStroll && R.chance(0.15) === false && Math.hypot(x + 30, z - 5) > 30) continue;
-      maples[R.int(0, 2)].push({ x, y: groundH(x, z), z, ry: R() * 6, s: R.range(0.8, 1.35) });
+      maples[pickKind()].push({ x, y: groundH(x, z), z, ry: R() * 6, s: R.range(0.8, 1.35) });
     }
-    for (let i = 0; i < 600 && pines.flat().length < 26; i++) { const x = R.range(-60, 30), z = R.range(-25, 35); if (!(x < -11 || z > 17 || x > 21.5)) continue; if (!free(x, z, 2.2)) continue; pines[R.int(0, 1)].push({ x, y: groundH(x, z), z, ry: R() * 6, s: R.range(0.9, 1.4) }); }
+    for (let i = 0; i < 600 && pines.flat().length < 26; i++) { const x = R.range(-60, 30), z = R.range(-25, 35); if (!(x < -11 || z > 17 || x > 21.5)) continue; if (!free(x, z, 2.2)) continue; if (z > 17 && Math.abs(x - (7 - (z - 1) * 5 / 71)) < 5 + z * 0.06) continue; pines[R.int(0, 1)].push({ x, y: groundH(x, z), z, ry: R() * 6, s: R.range(0.9, 1.4) }); }
     // a special maple leaning over the pond near the bridge
     maples[0].push({ x: -29, y: 0, z: 14.5, ry: 2, s: 1.3, rz: 0.12 });
     maples[1].push({ x: -24, y: 0, z: -3.5, ry: 1, s: 1.2 });
-    const bushG = new THREE.IcosahedronGeometry(1, 2); bushG.scale(1, 0.6, 1); bushG.translate(0, 0.35, 0);
-    for (let i = 0; i < 900 && bushes.length < 90; i++) { const x = R.range(-55, -10), z = R.range(-20, 30); if (!free(x, z, 1.4)) continue; if (pondD(x, z) > 7) continue; bushes.push({ x, y: groundH(x, z), z, ry: R() * 6, s: R.range(0.5, 1.0), color: new THREE.Color().setHSL(R.range(0.24, 0.3), 0.45, R.range(0.22, 0.32)) }); }
+    const bushGs = [0, 1, 2].map(() => {
+      const parts = [], n = R.int(2, 4);
+      for (let k = 0; k < n; k++) { const g = rockGeo(R, { r: R.range(0.55, 0.85), flat: 0.62, detail: 3 }); g.translate(R.range(-0.7, 0.7) * (k ? 1 : 0), 0.28, R.range(-0.5, 0.5) * (k ? 1 : 0)); parts.push(g); }
+      return mergeGeometries(parts);
+    });
+    for (let i = 0; i < 900 && bushes.length < 90; i++) {
+      const x = R.range(-55, -10), z = R.range(-20, 30); if (!free(x, z, 2.4)) continue; if (pondD(x, z) > 7) continue;
+      const red = R.chance(0.3);
+      const bs = R.range(0.55, 1.0); bushes.push({ x, y: groundH(x, z) - 0.05, z, ry: R() * 6, s: bs, sy: bs * R.range(0.8, 1.1), k: i % 3, color: red ? new THREE.Color().setHSL(R.range(0.0, 0.05), 0.6, R.range(0.26, 0.34)) : new THREE.Color().setHSL(R.range(0.22, 0.28), 0.42, R.range(0.2, 0.28)) });
+    }
     const trunkMat = stdMat({ detail: 0.6, detailScale: 3 });
-    mv.forEach((v, i) => { root.add(instanced(v.trunk, trunkMat, maples[i])); root.add(instanced(v.crown, mf[i].m, maples[i], { depth: mf[i].d })); });
+    mv.forEach((v, i) => { if (!maples[i].length) return; root.add(instanced(v.trunk, trunkMat, maples[i])); root.add(instanced(v.crown, mf[i].m, maples[i], { depth: mf[i].d })); });
     pineGeos.forEach((v, i) => { root.add(instanced(v.trunk, trunkMat, pines[i])); root.add(instanced(v.crown, pf.m, pines[i], { depth: pf.d })); });
-    root.add(instanced(bushG, stdMat({ vertexColors: false, detail: 1.0, detailScale: 5, roughness: 1 }), bushes));
+    const bushM = stdMat({ vertexColors: false, detail: 0.7, detailScale: 16, roughness: 1 });
+    bushGs.forEach((g, k) => { const l = bushes.filter((b) => b.k === k); if (l.length) root.add(instanced(g, bushM, l)); });
 
     // ---------- lanterns ----------
     {
@@ -211,13 +284,31 @@ export default {
       shishiPos.set(p.x + sd.x * 3.4, 0, p.z + sd.z * 3.4); shishiPos.y = groundH(shishiPos.x, shishiPos.z);
       const g = new THREE.Group(); g.position.copy(shishiPos); g.rotation.y = Math.atan2(sd.x, sd.z) + Math.PI / 2; root.add(g);
       const b = new Builder();
-      b.add(rockGeo(R, { r: 0.55, flat: 0.8 }), '#6e6a62', [0.6, 0, 0]);
+      b.add(rockGeo(R, { r: 0.55, flat: 0.8, detail: 3 }), '#7e7a72', [0.6, 0, 0]);
       b.add(new THREE.CylinderGeometry(0.4, 0.45, 0.05, 16).translate(0, 0.25, 0), '#1e2a2a', [0.6, 0, 0]);
       for (const k of [-1, 1]) b.add(cylB(0.04, 0.04, 0.75, 6), '#8a8a50', [-0.2, 0, k * 0.12]);
       b.add(cylB(0.045, 0.045, 1.4, 6), '#8a8a50', [-0.9, 0, 0]); // spout post
       b.add(new THREE.CylinderGeometry(0.03, 0.03, 0.6, 6).rotateZ(Math.PI / 2), '#8a8a50', [-0.65, 1.32, 0]);
       b.add(rockGeo(R, { r: 0.22, flat: 0.6 }), '#5d5a54', [0.75, 0, 0.0]);
+      // yotsume-gaki bamboo fence behind, a mossy bed with stones and ferns
+      for (let z = -2.2; z <= 2.21; z += 1.1) b.add(cylB(0.045, 0.045, 1.15, 6), '#7a6a48', [-1.7, 0, z]);
+      for (const y of [0.35, 0.65, 0.95]) b.add(new THREE.CylinderGeometry(0.025, 0.025, 4.5, 6).rotateX(Math.PI / 2), '#a89858', [-1.65, y, 0]);
+      for (let z = -2.0; z <= 2.0; z += 0.27) b.add(cylB(0.02, 0.02, 1.05, 5), '#9a8a50', [-1.72, 0, z]);
+      for (let k = 0; k < 5; k++) b.add(rockGeo(R, { r: R.range(0.15, 0.32), flat: 0.6 }), '#68645c', [R.range(-1.4, 1.2), -0.02, R.range(-1.6, 1.6)]);
+      b.add(rockGeo(R, { r: 2.0, flat: 0.06, detail: 2 }), '#4e6c26', [-0.2, -0.02, 0], [0, 0, 0], [1, 1, 1.15], { jitter: 0.25 });
       const base = new THREE.Mesh(b.build(), stdMat({ detail: 0.5, detailScale: 5 })); base.castShadow = true; g.add(base);
+      {
+        const [fc, fx] = canvas(128, 128);
+        for (let f = 0; f < 7; f++) {
+          const a0 = -Math.PI / 2 + (f - 3) * 0.32, len = 50 + (f % 3) * 8; fx.strokeStyle = '#3e5a1e'; fx.lineWidth = 2;
+          const ex = 64 + Math.cos(a0) * len, ey = 124 + Math.sin(a0) * len; fx.beginPath(); fx.moveTo(64, 124); fx.quadraticCurveTo(64 + Math.cos(a0) * len * 0.5, 124 + Math.sin(a0) * len * 0.7, ex, ey); fx.stroke();
+          for (let i = 2; i < 14; i++) { const u = i / 14, px = 64 + (ex - 64) * u, py = 124 + (ey - 124) * u, l = 10 * (1 - u * 0.7); fx.fillStyle = i % 2 ? '#7aae3a' : '#6a9e32'; for (const sg of [-1, 1]) { fx.beginPath(); fx.ellipse(px + Math.cos(a0 + sg * 1.3) * l * 0.5, py + Math.sin(a0 + sg * 1.3) * l * 0.5, l * 0.5, 2.2, a0 + sg * 1.3, 0, TAU); fx.fill(); } }
+        }
+        const ft = toTex(fc);
+        const fg = mergeGeometries([0, 1, 2].map((i) => { const q = new THREE.PlaneGeometry(0.9, 0.9); q.translate(0, 0.42, 0); q.rotateY(i * Math.PI / 3); return q; }));
+        const fl = []; for (let k = 0; k < 9; k++) fl.push({ x: R.range(-1.5, 0.2), y: 0, z: R.range(-1.9, 1.9), ry: R() * 6, s: R.range(0.7, 1.2) });
+        g.add(instanced(fg, Object.assign(stdMat({ map: ft, vertexColors: false, alphaTest: 0.4, side: THREE.DoubleSide, wind: 0.3, windH: 1, roughness: 0.8 }), { emissive: new THREE.Color('#3a5a1c'), emissiveMap: ft }), fl));
+      }
       const ag = new THREE.CylinderGeometry(0.055, 0.055, 1.3, 8); ag.rotateZ(Math.PI / 2); ag.translate(0.15, 0, 0);
       arm = new THREE.Mesh(ag, stdMat({ vertexColors: false, color: '#9aa050', roughness: 0.4 })); arm.position.set(-0.2, 0.72, 0); arm.castShadow = true; g.add(arm);
       const water = new THREE.Mesh(new THREE.CylinderGeometry(0.39, 0.39, 0.01, 16), new THREE.MeshStandardMaterial({ color: '#203436', roughness: 0.05 })); water.position.set(0.6, 0.27, 0); g.add(water);
@@ -243,7 +334,7 @@ export default {
         if (i % 4 === 0 || i === N - 1) for (const k of [-1, 1]) {
           const pp = i === N - 1 ? p1 : p0;
           b.add(cylB(0.07, 0.07, 1.05, 8), COL.shu, [pp.x + side.x * W * k, pp.y - 0.1, pp.z + side.z * W * k]);
-          if (i === 0 || i === N - 1) { b.add(new THREE.SphereGeometry(0.11, 10, 8), '#c9a646', [pp.x + side.x * W * k, pp.y + 1.03, pp.z + side.z * W * k], [0, 0, 0], [1, 1.3, 1]); }
+          if (i === 0 || i === N - 1) { b.add(new THREE.SphereGeometry(0.075, 10, 8), '#9a7a36', [pp.x + side.x * W * k, pp.y + 1.03, pp.z + side.z * W * k], [0, 0, 0], [1, 1.3, 1]); }
         }
         // piers
         if (i === 6 || i === 17) for (const k of [-1, 1]) b.add(cylB(0.09, 0.09, 2.0, 8), COL.shuDark, [m.x + side.x * W * 0.7 * k, -1.2, m.z + side.z * W * 0.7 * k]);
@@ -291,11 +382,11 @@ export default {
 
     // ---------- camera ----------
     const rc = islands.reduce((a, b) => a.add(new THREE.Vector3(b.x, 0.3, b.z)), new THREE.Vector3()).multiplyScalar(1 / islands.length);
-    const keys = [[0, 0], [30, 9.5], [40, 11.6], [96, 12.2], [112, 15.5], [140, ENG - 0.5], [156, ENG + 4], [175, ENG + 11], [196, ENG + 13.5], [255, L - 9], [282, L - 0.6], [300, L]];
+    const keys = [[0, 0], [30, 9.5], [40, 11.6], [96, 12.2], [112, 15.5], [140, ENG - 0.5], [156, ENG + 4], [175, ENG + 8.6], [196, ENG + 10.6], [255, L - 9], [282, L - 0.6], [300, L]];
     const looks = [
-      { t0: 22, t1: 106, at: [rc.x + 2, 0.2, rc.z], w: 0.93, ease: 10 },
+      { t0: 22, t1: 106, at: [6.6, 0.9, 10], w: 0.93, ease: 10 },
       { t0: 108, t1: 136, at: [-20, 2, -2], w: 0.25, ease: 8 },
-      { t0: 166, t1: 200, at: [shishiPos.x, shishiPos.y + 0.8, shishiPos.z], w: 0.5, ease: 7 },
+      { t0: 162, t1: 204, at: [shishiPos.x, shishiPos.y + 0.6, shishiPos.z], w: 0.82, ease: 8 },
       { t0: 200, t1: 252, at: [-28, -0.4, 5], w: 0.55, ease: 10 },
       { t0: 268, t1: 305, at: [-4, 1.2, -1], w: 0.88, ease: 12 },
     ];

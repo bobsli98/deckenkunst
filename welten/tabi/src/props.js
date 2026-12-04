@@ -220,17 +220,17 @@ export function cedarGeos(R, { h = 26 } = {}) {
   return { trunk: tb.build(), crown: mergeGeometries(cards) };
 }
 // broadleaf tree: trunk + branches + clumps of cards
-export function broadleafGeos(R, { h = 9, spread = 4, lean = 0.1, branches = 5 } = {}) {
+export function broadleafGeos(R, { h = 9, spread = 4, lean = 0.1, branches = 5, bark = '#4a3a2c' } = {}) {
   const tb = new Builder(), cards = [];
   const trunkH = h * 0.55;
-  tb.add(cylB(0.12, 0.25, trunkH, 7), '#4a3a2c', [0, -0.3, 0], [lean, 0, lean * 0.5], [1, 1, 1], { jitter: 0.1 });
+  tb.add(cylB(0.12, 0.25, trunkH, 7), bark, [0, -0.3, 0], [lean, 0, lean * 0.5], [1, 1, 1], { jitter: 0.1 });
   const top = new THREE.Vector3(Math.sin(lean * 0.5) * trunkH * 0.5, trunkH - 0.3, Math.sin(lean) * trunkH);
   for (let i = 0; i < branches; i++) {
     const a = (i / branches) * TAU + R() * 0.8, el = R.range(0.5, 1.0), len = R.range(spread * 0.5, spread);
     const dir = new THREE.Vector3(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el));
     const g = cylB(0.04, 0.1, len, 5); const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
     g.applyQuaternion(q); g.translate(top.x, top.y - 0.5, top.z);
-    tb.add(g, '#4a3a2c');
+    tb.add(g, bark);
     const end = top.clone().addScaledVector(dir, len);
     for (let k = 0; k < 4; k++) {
       const s = R.range(1.8, 3.0), c = end.clone().add(new THREE.Vector3(R.range(-1, 1), R.range(-0.4, 0.8), R.range(-1, 1)));
