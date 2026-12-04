@@ -30,7 +30,14 @@
   #help { position: fixed; right: 3vw; top: 3vh; z-index: 6; font: 14px/1.7 system-ui, sans-serif; background: rgba(0,0,0,0.55); padding: 14px 18px; border-radius: 6px; display: none; }
   #help.on { display: block; }
   #help b { display: inline-block; min-width: 70px; color: #ffcf9a; }
-  #toast { position: fixed; right: 3vw; bottom: 3vh; z-index: 6; font: 14px system-ui, sans-serif; background: rgba(0,0,0,0.5); padding: 8px 14px; border-radius: 6px; opacity: 0; transition: opacity 0.6s; }
+  #hud { position: fixed; right: 1.6vw; bottom: 1.4vh; z-index: 4; pointer-events: none; text-align: right; display: none;
+    font: 1.35vh/1.55 ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace; font-variant-numeric: tabular-nums; letter-spacing: 0.03em;
+    color: rgba(244,239,230,0.42); text-shadow: 0 0 0.3vh rgba(0,0,0,0.8); }
+  #hud.on { display: block; }
+  #start:not(.hide) ~ #hud { display: none; }
+  #hud .gap { display: inline-block; width: 1.1em; }
+  #hud .warm { color: rgba(255,190,120,0.75); } #hud .hot { color: rgba(255,110,90,0.9); }
+  #toast { position: fixed; right: 3vw; bottom: 8vh; z-index: 6; font: 14px system-ui, sans-serif; background: rgba(0,0,0,0.5); padding: 8px 14px; border-radius: 6px; opacity: 0; transition: opacity 0.6s; }
   #toast.on { opacity: 1; }
 </style>
 </head>
@@ -53,6 +60,7 @@
   <div><b>F</b> Vollbild</div>
   <div><b>K</b> Grafikqualität</div>
   <div><b>T</b> Ortstitel ein / aus</div>
+  <div><b>L</b> Leistungsanzeige ein / aus</div>
   <div><b>1–6</b> Szene direkt wählen</div>
   <div><b>H</b> diese Hilfe</div>
 </div>

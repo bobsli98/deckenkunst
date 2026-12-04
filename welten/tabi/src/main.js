@@ -4,6 +4,7 @@ import { Post } from './post.js';
 import { Sky } from './sky.js';
 import { U } from './mats.js';
 import { Audio } from './audio.js';
+import { Hud } from './hud.js';
 import { clamp, rng, disposeTree } from './util.js';
 import torii from './scenes/torii.js';
 import bamboo from './scenes/bamboo.js';
@@ -190,6 +191,7 @@ function render(e) {
 let last = performance.now(), started = false, frames = 0, ftAvg = 16, adaptT = 0, titleShown = false;
 const stats = window.__stats = { frame: 0, fps: 0, scale: 1, busy: 0 };
 let freeze = qs.has('freeze');
+const hud = new Hud(renderer, () => ({ fps: stats.fps, w: post.main.width, h: post.main.height, q: QUAL[qi].name }), { on: qs.get('ui') !== '0' && (qs.get('hud') ?? localStorage.getItem('tabi.hud') ?? '1') !== '0' });
 function loop(now) {
   requestAnimationFrame(loop);
   let dt = Math.min(0.1, (now - last) / 1000); last = now;
@@ -221,6 +223,7 @@ function loop(now) {
     else if (ftAvg < 14 && dynScale < 1) { dynScale = Math.min(1, dynScale + 0.05); applySize(); }
   }
   stats.fps = 1000 / ftAvg; stats.scene = si; stats.pass = pass; stats.phase = phase; stats.scale = QUAL[qi].scale * dynScale;
+  hud.tick(now);
   if (window.__wantShot) { window.__wantShot = false; window.__shot = canvas.toDataURL('image/png'); }
 }
 
@@ -257,6 +260,7 @@ window.addEventListener('keydown', (e) => {
   }
   else if (k === 'f') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
   else if (k === 'h') $('help').classList.toggle('on');
+  else if (k === 'l') { const on = hud.toggle(); localStorage.setItem('tabi.hud', on ? '1' : '0'); toast(on ? 'Leistungsanzeige an' : 'Leistungsanzeige aus'); }
   else if (k === 't') { titles = !titles; localStorage.setItem('tabi.titles', titles ? '1' : '0'); toast(titles ? 'Ortstitel an' : 'Ortstitel aus'); if (!titles) showTitle(null, false); }
   else if (k === 'k') {
     qi = (qi + 2) % 3; localStorage.setItem('tabi.q', qi);

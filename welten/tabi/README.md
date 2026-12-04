@@ -27,6 +27,22 @@ Tasten (optional): **→ / N** nächste Szene, **←** vorherige, **1–6** Szen
 URL-Parameter: `?scene=3` startet bei Szene 3, `?dur=120` verkürzt jede Szene auf zwei Minuten (Kamerafahrt bleibt gleich, wird abgeschnitten),
 `?seed=42` erzeugt immer dieselben Details. `?paint=1` legt zusätzlich einen Aquarell-/Pinsel-Filter über das Bild (Kuwahara, Tusche-Kanten, Papier; nur Qualität mittel/hoch).
 
+## Leistungsanzeige (unten rechts)
+
+Dezent unten rechts: FPS, Renderauflösung, Qualitätsstufe und welche Grafikkarte der Browser wirklich benutzt
+(steht dort z. B. „Intel UHD“ statt „GeForce GT 1030“, rendert die falsche GPU – in den Windows-Grafikeinstellungen
+den Browser auf „Hohe Leistung“ stellen). Taste **L** blendet sie ein/aus, `?hud=0` schaltet sie ab.
+
+CPU-/GPU-Last, Temperaturen, RAM und VRAM darf ein Browser nicht selbst auslesen. Dafür gibt es ein kleines
+Hilfsprogramm in `monitor/`, das die Werte nur liest und lokal auf `http://localhost:47811/` bereitstellt:
+
+- **Windows:** `monitor/Monitor starten.bat` doppelklicken, Fenster offen lassen (minimieren geht). GPU-Werte kommen von
+  `nvidia-smi` (ist beim NVIDIA-Treiber dabei). Die CPU-Temperatur liefert Windows selbst meist nicht – läuft
+  [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) im Hintergrund, wird sie von dort gelesen.
+- **Linux/macOS:** `python3 monitor/tabi_monitor.py` (nutzt `psutil`, falls installiert, sonst `/proc` und `/sys`).
+
+Läuft das Hilfsprogramm nicht, zeigt die Ecke einfach nur den Browser-Teil.
+
 ## Bauen
 
 ```
