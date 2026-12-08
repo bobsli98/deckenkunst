@@ -11,7 +11,7 @@ import { particleField } from '../fx.js';
 import { personParts, Crowd } from '../people.js';
 
 // Japanese maple (momiji): a short trunk that splits low into a few spreading limbs, crown in soft horizontal tiers
-function mapleGeos(R, { h = 6, spread = 3.2, bark = '#5e5048' } = {}) {
+export function mapleGeos(R, { h = 6, spread = 3.2, bark = '#5e5048' } = {}) {
   const tb = new Builder(), cards = [], up = new THREE.Vector3(0, 1, 0);
   const limb = (from, dir, len, r0, r1) => { const g = cylB(r1, r0, len, 6); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, dir)); g.translate(from.x, from.y, from.z); tb.add(g, bark, [0, 0, 0], [0, 0, 0], [1, 1, 1], { jitter: 0.1 }); return from.clone().addScaledVector(dir, len); };
   const lean = new THREE.Vector3(R.range(-0.2, 0.2), 1, R.range(-0.2, 0.2)).normalize();

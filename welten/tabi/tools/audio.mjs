@@ -18,6 +18,8 @@ const INFO = {
   train: ['(t) => ({ speed: 0, trainSpeed: t < 25 ? 20 : t < 35 ? 20 - (t - 25) * 2 : t < 45 ? 0 : Math.min(20, (t - 45) * 1.5), trainAcc: t < 25 ? 0 : t < 35 ? -2 : t < 45 ? 0 : 1.5, crossing: t > 8 && t < 22 ? (t - 15) * 15 : null })', [{ t: 35.5, what: 'chime' }, { t: 36.5, what: 'doors' }, { t: 38, what: 'announce' }, { t: 41, what: 'melody' }, { t: 44, what: 'doors' }]],
   alley: ['(t) => ({ speed: 0.8, near: { crowd: 0.8, grill: t > 20 && t < 35 ? 1 : 0.1 } })', [{ t: 40, what: 'train' }]],
   neon: ['(t) => ({ speed: 1, rain: 1, near: { crossing: t > 20 && t < 35 ? 1 : 0, konbini: t > 5 && t < 15 ? 1 : 0, vending: t > 40 && t < 45 ? 1 : 0 } })', []],
+  harbor: ['(t) => ({ speed: 0.8, near: { market: t > 10 && t < 30 ? 1 : 0, water: 0.6, boat: t > 35 && t < 50 ? 1 : 0, surf: t > 50 ? 1 : 0.2 } })', []],
+  ajisai: ['(t) => ({ speed: 0.8, rain: 1, stairs: t > 50, near: { basin: t > 10 && t < 22 ? 1 : 0, hall: t > 18 && t < 30 ? 0.8 : 0, pond: t > 28 && t < 45 ? 1 : 0, top: t > 52 ? 1 : 0 } })', []],
 };
 const b = await pw.chromium.launch();
 const p = await b.newPage();

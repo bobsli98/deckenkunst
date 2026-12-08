@@ -1,4 +1,4 @@
-// 旅 Tabi – an automatic, cinematic journey through Japanese places. Six scenes, endless loop, each pass regenerated.
+// 旅 Tabi – an automatic, cinematic journey through Japanese places. Twelve scenes, endless loop, each pass regenerated.
 import * as THREE from 'three';
 import { Post } from './post.js';
 import { Sky } from './sky.js';
@@ -15,8 +15,10 @@ import garden from './scenes/garden.js';
 import train from './scenes/train.js';
 import alley from './scenes/alley.js';
 import neon from './scenes/neon.js';
+import harbor from './scenes/harbor.js';
+import ajisai from './scenes/ajisai.js';
 
-const SCENES = [fuji, torii, sakura, bamboo, garden, train, alley, neon, onsen];
+const SCENES = [fuji, harbor, torii, sakura, ajisai, bamboo, garden, train, alley, neon, onsen];
 const qs = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
 window.addEventListener('error', (e) => { $('err').textContent += (e.message || e) + '\n'; });
@@ -247,12 +249,18 @@ document.addEventListener('visibilitychange', () => { if (started && document.vi
 canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); toast('Grafik wird neu gestartet …'); });
 canvas.addEventListener('webglcontextrestored', () => { const u = new URL(location.href); u.searchParams.set('scene', si + 1); location.replace(u.toString()); });
 $('go').addEventListener('click', begin);
+let digits = '', digitT = 0;
 window.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if (!started) { if (k === 'enter' || k === ' ') { e.preventDefault(); begin(); } return; }
   if (k === 'arrowright' || k === 'n') go(si + 1);
   else if (k === 'arrowleft') go(si - 1);
-  else if (k >= '1' && k <= '9' && +k <= SCENES.length) go(+k - 1);
+  else if (k >= '0' && k <= '9') {
+    // digits pick a place: 0 = 10, two digits typed quickly = 11, 12, …
+    digits += k; clearTimeout(digitT);
+    const pick = () => { const n = +digits === 0 ? 10 : +digits; digits = ''; if (n >= 1 && n <= SCENES.length) go(n - 1); };
+    if (digits === '0' || +digits * 10 > SCENES.length || digits.length > 1) pick(); else digitT = setTimeout(pick, 650);
+  }
   else if (k === ' ') { paused = !paused; toast(paused ? 'Pause' : 'weiter'); e.preventDefault(); }
   else if (k === 'm') { audio.setMuted(!audio.muted); localStorage.setItem('tabi.mute', audio.muted ? '1' : '0'); toast(audio.muted ? 'Ton aus' : 'Ton an'); }
   else if (k === '+' || k === '=' || k === '-' || k === 'arrowup' || k === 'arrowdown') {
