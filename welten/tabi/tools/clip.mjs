@@ -8,7 +8,7 @@ const b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swift
 const p = await b.newPage({ viewport: { width: 320, height: 180 } });
 await p.goto('file://' + path.resolve(process.env.DIST || 'dist/index.html') + `?autostart&freeze&ui=0&noadapt&nofs&scene=1&seed=${process.env.SEED || 1234}`);
 await p.waitForFunction(() => window.__stats && window.__stats.frame > 1, null, { timeout: 300000 });
-const N = +(process.env.N || 9), S0 = +(process.env.S0 || 0), step = +(process.env.STEP || 0.5), thresh = +(process.env.TH || 0.35), all = !!process.env.ALL;
+const N = +(process.env.N || 12), S0 = +(process.env.S0 || 0), step = +(process.env.STEP || 0.5), thresh = +(process.env.TH || 0.35), all = !!process.env.ALL;
 for (let sc = S0; sc < N; sc++) {
   const t0 = Date.now();
   const res = await p.evaluate((o) => window.__probe(o), { scene: sc, step, thresh, all });

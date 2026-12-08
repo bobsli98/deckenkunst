@@ -116,6 +116,7 @@ class Scape {
     node.connect(dest); return node;
   }
   env(g, t, a, peak, dec, hold = 0) {
+    g.gain.value = 0; // silent until the envelope starts (the default of 1 would let a sub-sample start through)
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a);
     if (hold) g.gain.setValueAtTime(peak, t + a + hold);
     g.gain.exponentialRampToValueAtTime(0.0001, t + a + hold + dec);
@@ -651,5 +652,74 @@ const SCAPES = {
       thunder: { every: [90, 160], first: [150, 200], fn: (S) => { const t = S.ac.currentTime; S.burst(80, 0.7, 6, 0.08, rr(-0.5, 0.5), t, 'lowpass', 'brown', 1.2); } },
     },
     steps: (S, info) => step(S, info.stairs ? 'stone' : 'wet'),
+  },
+  // ---------- Summer festival by the river, with fireworks ----------
+  matsuri: {
+    hall: 0.28, room: 0.06, gain: 2.8,
+    init(S) {
+      const A = S.A;
+      S.crowdFar = S.loop(A.buf('crowd2', (ac) => crowdBuffer(ac, { voices: 14, seed: 8, sec: 17 })), 0.0, { filter: 'lowpass', freq: 2200 });
+      S.crowdNear = S.loop(A.buf('crowd1', (ac) => crowdBuffer(ac, { voices: 10, seed: 3 })), 0.0, { filter: 'lowpass', freq: 3400 });
+      S.gen = S.osc('triangle', 120, 0.0, 0.5);        // the stalls' generators
+      S.sizzle = S.noise('white', 'bandpass', 5200, 0.8, 0.0, 0.3);
+      S.water = S.noise('pink', 'bandpass', 480, 0.8, 0.0, -0.1);
+      S.hiss = S.noise('white', 'highpass', 2600, 0.5, 0.0, 0.5);   // the waterfall of sparks
+      S.react = 0;
+    },
+    update(S, dt, info) {
+      const ac = S.ac, n = info.near || {}, now = ac.currentTime;
+      S.react = Math.max(0, S.react - dt * 0.6);
+      S.crowdFar.g.gain.setTargetAtTime(0.02 + 0.05 * Math.max(n.stalls || 0, n.yagura || 0) + 0.035 * (n.river || 0) * (1 + S.react), now, 0.5);
+      S.crowdNear.g.gain.setTargetAtTime(0.075 * (n.stalls || 0) ** 1.2 + 0.03 * (n.river || 0) * S.react, now, 0.4);
+      S.gen.g.gain.setTargetAtTime(0.0035 * (n.stalls || 0), now, 0.5);
+      S.sizzle.g.gain.setTargetAtTime(0.0035 * (n.stalls || 0) * (0.7 + 0.3 * Math.sin(S.t * 0.9)), now, 0.4);
+      S.water.g.gain.setTargetAtTime(0.012 * (n.river || 0) * (0.75 + 0.25 * Math.sin(S.t * 1.3)), now, 0.4);
+      S.hiss.g.gain.setTargetAtTime(0.012 * (n.niagara || 0), now, 0.5);
+    },
+    events: {
+      // the drum on the tower: don, (ka), don, doko-don – and the little gong that keeps time
+      taiko: { every: [3.8, 3.8], first: [0.5, 1], when: (S, info) => (info.near?.yagura || 0) > 0.05, fn: (S, info) => {
+        const t = S.ac.currentTime, v = 0.1 * info.near.yagura ** 1.2, b = 0.475;
+        const don = (tt, k = 1) => { S.tone(70, 50, 0.55, v * k, 'sine', 0.1, tt, 0.004); S.burst(150, 0.8, 0.18, v * 0.5 * k, 0.1, tt, 'lowpass', 'brown', 0.002); };
+        const ka = (tt) => S.knock(rr(820, 900), v * 0.35, 0.1, tt, 0.05);
+        don(t); ka(t + b); don(t + 2 * b); ka(t + 3 * b); don(t + 4 * b, 0.8); don(t + 4.5 * b, 0.7); don(t + 5 * b); ka(t + 6 * b); don(t + 7 * b, 0.9);
+        for (let i = 0; i < 8; i++) { S.bell(rr(2450, 2550), 0.012 * info.near.yagura, 0.2, 0.15, [[1, 1], [2.7, 0.4], [4.2, 0.2]], t + i * b, 6); if (i % 2) S.bell(rr(2450, 2550), 0.007 * info.near.yagura, 0.12, 0.15, [[1, 1], [2.7, 0.4]], t + i * b + b / 2, 6); }
+      } },
+      // a bamboo flute over the drum: short phrases in a five-note scale
+      fue: { every: [7.6, 7.6], first: [1.5, 2], when: (S, info) => (info.near?.yagura || 0) > 0.15, fn: (S, info) => {
+        const t = S.ac.currentTime, v = 0.02 * info.near.yagura, sc = [587, 659, 784, 880, 988, 1175, 1319], b = 0.475;
+        let k = Math.floor(R() * 4) + 2, tt = t;
+        for (let i = 0; i < 8; i++) { const d = R() < 0.3 ? 2 * b : b, f = sc[k]; S.tone(f * 1.01, f, d * 0.95, v, 'sine', 0.05, tt, 0.04); S.tone(f * 2, f * 2, d * 0.9, v * 0.12, 'sine', 0.05, tt, 0.06); S.burst(f * 2.2, 4, d * 0.8, v * 0.1, 0.05, tt, 'bandpass', 'white', 0.05); tt += d; k = clamp(k + Math.floor(R() * 5) - 2, 0, sc.length - 1); if (tt - t > 7) break; }
+      } },
+      call: { every: [3, 7], when: (S, info) => (info.near?.stalls || 0) > 0.3, fn: (S, info) => { const k = Math.floor(R() * 4); const b = S.A.buf('yatai' + k, (ac) => phraseBuffer(ac, { morae: 6 + k * 2, f0: 150 + k * 18, female: k === 3, rate: 9, seed: 120 + k, rising: k % 2 === 0 })); S.shot(b, 0.045 * info.near.stalls, rr(-0.7, 0.7), { filters: [['lowpass', 3800]] }); } },
+      laugh: { every: [5, 11], when: (S, info) => (info.near?.stalls || 0) + (info.near?.river || 0) > 0.3, fn: (S) => { const k = Math.floor(R() * 2); const b = S.A.buf('mlaugh' + k, (ac) => laughBuffer(ac, { seed: 30 + k, female: k === 0 })); S.shot(b, 0.03, rr(-0.8, 0.8), { filters: [['lowpass', 3500]] }); } },
+      // evening cicadas (higurashi) near the shrine trees: a falling "kana-kana-kana"
+      higurashi: { every: [9, 18], first: [1, 3], when: (S, info) => (info.near?.shrine || 0) > 0.15 && !info.fire, fn: (S, info) => {
+        const t = S.ac.currentTime, v = 0.012 * info.near.shrine, p = rr(-0.8, 0.8), n = 10 + Math.floor(R() * 8), f0 = rr(4600, 5200);
+        for (let i = 0; i < n; i++) { const f = f0 * (1 - i * 0.012); S.tone(f, f * 0.96, 0.11, v * (1 - i / (n + 4)), 'sine', p, t + i * 0.14, 0.01); S.tone(f * 0.5, f * 0.48, 0.1, v * 0.4 * (1 - i / (n + 4)), 'triangle', p, t + i * 0.14, 0.01); }
+      } },
+      // bell crickets in the grass of the embankment
+      suzumushi: { every: [0.9, 2.6], when: (S, info) => (info.near?.river || 0) > 0.2, fn: (S, info) => { const t = S.ac.currentTime, v = 0.006 * info.near.river, p = rr(-0.9, 0.9), f = rr(4050, 4250); for (let i = 0; i < 2 + Math.floor(R() * 2); i++) S.tone(f, f, 0.32, v, 'sine', p, t + i * 0.42, 0.02); } },
+      boatBell: { every: [40, 70], when: (S, info) => (info.near?.river || 0) > 0.5, fn: (S) => S.bell(rr(1500, 1600), 0.008, 1.2, -0.5, [[1, 1], [2.4, 0.4]], undefined, 4) },
+    },
+    // fireworks, sent by the scene when the sound arrives
+    station(S, w) {
+      if (!w || typeof w !== 'object') return;
+      const t = S.ac.currentTime, v = w.v ?? 1, p = w.pan ?? 0;
+      if (w.k === 'launch') {
+        S.burst(160, 1, 0.12, 0.05 * v, p, t, 'lowpass', 'brown', 0.002);
+        if (w.whistle) S.tone(900, 2700, 2.0, 0.006 * v, 'sine', p, t + 0.08, 0.5);
+      } else if (w.k === 'boom' || w.k === 'salute') {
+        const sm = w.size === 'small' ? 0.55 : 1;
+        if (w.k === 'salute') S.burst(1600, 0.5, 0.18, 0.12 * v, p, t, 'bandpass', 'white', 0.001);
+        S.burst(52, 0.7, 2.6 * sm, 0.24 * v * sm, p, t, 'lowpass', 'brown', 0.003);
+        S.burst(240, 0.6, 0.55 * sm, 0.09 * v * sm, p, t, 'lowpass', 'pink', 0.002);
+        S.burst(70, 0.7, 2.6 * sm, 0.06 * v * sm, -p * 0.5, t + rr(0.45, 0.7), 'lowpass', 'brown', 0.06);   // the echo from the town
+        if (sm === 1) S.react = Math.min(1.5, S.react + 0.5);
+      } else if (w.k === 'crackle') {
+        for (let i = 0; i < 50; i++) S.burst(rr(1500, 5200), 1.5, 0.014, 0.03 * v, clamp(p + rr(-0.35, 0.35), -1, 1), t + rr(0, 1.7) ** 1.3, 'bandpass', 'white', 0.001);
+      }
+    },
+    steps: (S, info) => step(S, (info.near?.river || 0) > 0.6 ? 'stone' : 'gravel'),
   },
 };

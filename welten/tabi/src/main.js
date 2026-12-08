@@ -17,8 +17,9 @@ import alley from './scenes/alley.js';
 import neon from './scenes/neon.js';
 import harbor from './scenes/harbor.js';
 import ajisai from './scenes/ajisai.js';
+import matsuri from './scenes/matsuri.js';
 
-const SCENES = [fuji, harbor, torii, sakura, ajisai, bamboo, garden, train, alley, neon, onsen];
+const SCENES = [fuji, harbor, torii, sakura, ajisai, bamboo, garden, train, matsuri, alley, neon, onsen];
 const qs = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
 window.addEventListener('error', (e) => { $('err').textContent += (e.message || e) + '\n'; });

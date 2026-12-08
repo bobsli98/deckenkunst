@@ -1,19 +1,23 @@
 # 旅 Tabi – eine Reise durch Japan
 
-Eine automatische Kamerafahrt durch neun japanische Orte, gedacht für den Fernseher: einmal starten, dann läuft alles von selbst
+Eine automatische Kamerafahrt durch zwölf japanische Orte, gedacht für den Fernseher: einmal starten, dann läuft alles von selbst
 in einer Endlosschleife. Man muss nichts bedienen. Zu hören sind nur Umgebungsgeräusche, also passt eine eigene Playlist dazu.
 
 | # | Ort | Tageszeit | Was zu sehen und zu hören ist |
 |---|-----|-----------|-------------------------------|
 | 1 | 逆さ富士 Fuji im Spiegel | Morgendämmerung | Angelehnt an den Kawaguchi-See: Uferpromenade mit Lavendelbeeten und runden Kochia-Büschen, der Fuji rosa im ersten Licht und gespiegelt im Wasser, das Städtchen an seinem Fuss mit letzten erleuchteten Fenstern, die lange flache Seebrücke mit frühen Autos, eine bewaldete Insel mit kleinem roten Torii, Schwanen-Tretboote am Steg, Fotograf mit Stativ, Angler, ein Ruderboot, Enten. Wellenschlag, Milan, Enten, ferne Glocke. |
-| 2 | 千本鳥居 Tausend Tore | Morgen | Der Weg durch Tunnel aus roten Torii den Berg hinauf, Fuchsschrein mit Laternen, Zedern und Kirschblüten, oben durch ein letztes Tor der Blick über die Stadt auf eine Pagode. Vögel, Krähen, Wind. |
-| 3 | 花筏 Blütenflöße | Frühlingsmorgen | Ein Kanal mit Steinmauern unter einem Tunnel aus blühenden Kirschbäumen, Lampionketten, Blütenblätter fallen und treiben als Flösse auf dem Wasser, Hanami-Picknick auf blauer Plane, Dango-Stand, über die rote Holzbrücke, hinten fährt ein Zug übers Viadukt. Japanbuschsänger, Spatzen, Stimmen und Lachen, Fahrradklingel. |
-| 4 | 竹林の小径 Bambuswald | Mittag | Ein Pfad zwischen tausenden Bambusrohren und Reisigzäunen, Rikscha, Laternen, kleiner Schrein, Blick hinauf ins Blätterdach, am Ende ein Strohdachtor. Knarzender Bambus, Rauschen. |
-| 5 | 庭園 Garten | Herbstnachmittag | Sitzen unter dem Vordach eines Tempels vor dem Kiesgarten, über der Lehmmauer eine Pagode, Ahorn und Ginkgo, Shishi-odoshi am Bambuszaun, Koi im Teich, rote Bogenbrücke. Wasser, Klacken des Bambus, Grillen. |
-| 6 | 各駅停車 Regionalzug | Sonnenuntergang | Im Zug an Reisfeldern, Dörfern, Bahnübergängen und dem Meer vorbei, Fuji im Abendrot, Halt am kleinen Bahnhof 夕凪 mit Blumenkästen. Rattern, Bahnübergangsglocken, Bahnhofsmelodie. |
-| 7 | 思い出横丁 Izakaya-Gasse | Abend | Eine enge Gasse voller Lampions, Noren und Yakitori-Rauch, Gäste an den Tresen, bis zu den Bars unter der Bahnbrücke. Stimmengewirr, Lachen, Brutzeln, Gläser, Züge oben. |
-| 8 | 夢見通り Neon im Regen | Nacht | Eine Neonstrasse im Regen, Konbini, Automaten, Leute mit Schirmen, die an der Ampel warten, Taxis, Riesenbildschirme, alles gespiegelt im nassen Asphalt. Regen auf Schirmen, Ampelsignal, Stimmen, Donner. |
-| 9 | 雪見風呂 Bad im Schnee | Winternacht | Ein Bergonsen im Schneefall: verschneite Steinlaternen, leuchtende Shoji, die Wirtin verbeugt sich am Eingang, ein überdachter Holzgang führt zum dampfenden Felsenbad mit zwei Badegästen, zum Schluss Mond über dem Tal mit den Lichtern eines Dorfes. Plätscherndes Wasser, Eule, rutschender Schnee, Tempelglocke. |
+| 2 | 鴎浜漁港 Fischerhafen | Morgen | Ein kleiner Fischerhafen, die Boote sind zurück: in der offenen Markthalle wird der Fang in Kisten auf Eis sortiert und versteigert, Fahnen für den grossen Fang hängen schlaff, Möwen kreisen und sitzen auf jedem Poller. Am Kai entlang an den vertäuten Booten vorbei, dann hinaus auf die Mole zwischen Tetrapoden und Dünung, mit Anglern und Hafenkatzen, bis zum roten Leuchtturm; draussen ein Felsen mit kleinem Torii, ein Boot läuft aus. Möwen, Milan, Glocke und Rufe der Auktion, Kisten und Eisschaufeln, tuckernde Motoren, klappernde Leinen an den Masten, Wellen an der Mole, Schiffshorn. |
+| 3 | 千本鳥居 Tausend Tore | Morgen | Der Weg durch Tunnel aus roten Torii den Berg hinauf, Fuchsschrein mit Laternen, Zedern und Kirschblüten, oben durch ein letztes Tor der Blick über die Stadt auf eine Pagode. Vögel, Krähen, Wind. |
+| 4 | 花筏 Blütenflöße | Frühlingsmorgen | Ein Kanal mit Steinmauern unter einem Tunnel aus blühenden Kirschbäumen, Lampionketten, Blütenblätter fallen und treiben als Flösse auf dem Wasser, Hanami-Picknick auf blauer Plane, Dango-Stand, über die rote Holzbrücke, hinten fährt ein Zug übers Viadukt. Japanbuschsänger, Spatzen, Stimmen und Lachen, Fahrradklingel. |
+| 5 | 雨音寺 Hortensienweg | Regenmorgen im Juni | Ein Tempel am Hang in der Regenzeit: ein Weg zwischen Hortensienhecken, Leute mit Schirmen, durchs Tor am Wasserbecken voller Blüten vorbei, an den Jizō-Figuren mit Windrädchen und dem Koi-Teich, dann den Hortensienhang hinauf zu einem kleinen Pavillon mit Blick über die Stadt im Regen. Alles ist nass, Pfützen spiegeln die Blüten. Regen auf Blättern und Schirmen, Tropfen von den Dachkanten, Laubfrösche, Tempelglocke, Schöpfkelle am Steinbecken, ferner Donner. |
+| 6 | 竹林の小径 Bambuswald | Mittag | Ein Pfad zwischen tausenden Bambusrohren und Reisigzäunen, Rikscha, Laternen, kleiner Schrein, Blick hinauf ins Blätterdach, am Ende ein Strohdachtor. Knarzender Bambus, Rauschen. |
+| 7 | 庭園 Garten | Herbstnachmittag | Sitzen unter dem Vordach eines Tempels vor dem Kiesgarten, über der Lehmmauer eine Pagode, Ahorn und Ginkgo, Shishi-odoshi am Bambuszaun, Koi im Teich, rote Bogenbrücke. Wasser, Klacken des Bambus, Grillen. |
+| 8 | 各駅停車 Regionalzug | Sonnenuntergang | Im Zug an Reisfeldern, Dörfern, Bahnübergängen und dem Meer vorbei, Fuji im Abendrot, Halt am kleinen Bahnhof 夕凪 mit Blumenkästen. Rattern, Bahnübergangsglocken, Bahnhofsmelodie. |
+| 9 | 灯川夏祭り Sommerfest am Fluss | Abenddämmerung bis Nacht | Ein Sommerfest an einem kleinen Schrein: eine Gasse voller Essstände (Goldfischfischen, Masken, kandierte Äpfel, Shaved Ice, Yo-Yo-Ballons) unter Ketten aus Papierlaternen, Bon-Odori-Tanz rund um den Trommelturm, dann die Stufen hinunter ans Flussufer zum Feuerwerk: Chrysanthemen, Weiden, Kamuro und Salutschläge über dem anderen Ufer, gespiegelt im Fluss, Hausboote mit Laternen, zum Schluss ein Funkenvorhang von der Brücke. Stimmen, Rufe der Händler, Taiko und Flöte, Brutzeln, Zikaden und Grillen, Abschüsse, Knall und Echo mit der Verzögerung der Entfernung, Knistern. |
+| 10 | 思い出横丁 Izakaya-Gasse | Abend | Eine enge Gasse voller Lampions, Noren und Yakitori-Rauch, Gäste an den Tresen, bis zu den Bars unter der Bahnbrücke. Stimmengewirr, Lachen, Brutzeln, Gläser, Züge oben. |
+| 11 | 夢見通り Neon im Regen | Nacht | Eine Neonstrasse im Regen, Konbini, Automaten, Leute mit Schirmen, die an der Ampel warten, Taxis, Riesenbildschirme, alles gespiegelt im nassen Asphalt. Regen auf Schirmen, Ampelsignal, Stimmen, Donner. |
+| 12 | 雪見風呂 Bad im Schnee | Winternacht | Ein Bergonsen im Schneefall: verschneite Steinlaternen, leuchtende Shoji, die Wirtin verbeugt sich am Eingang, ein überdachter Holzgang führt zum dampfenden Felsenbad mit zwei Badegästen, zum Schluss Mond über dem Tal mit den Lichtern eines Dorfes. Plätscherndes Wasser, Eule, rutschender Schnee, Tempelglocke. |
+
 Jede Szene dauert etwa fünf Minuten. Weg und Kamera sind pro Szene fest, die Details (Häuser, Schilder, Bäume, Leute)
 werden bei jeder Runde neu erzeugt, die zweite Runde sieht also etwas anders aus.
 
@@ -23,7 +27,7 @@ werden bei jeder Runde neu erzeugt, die zweite Runde sieht also etwas anders aus
 der Mauszeiger verschwindet. Der Browser hält den Bildschirm wach, solange die Seite sichtbar ist. Sicherer ist es trotzdem, am Laptop
 Energiesparen und Bildschirmsperre auszuschalten und das Netzteil anzuschliessen.
 
-Tasten (optional): **→ / N** nächste Szene, **←** vorherige, **1–9** Szene direkt, **Leertaste** Pause, **M** Ton, **↑ ↓** oder **+ −** Lautstärke (wird gemerkt), **F** Vollbild,
+Tasten (optional): **→ / N** nächste Szene, **←** vorherige, **1–9** und **0** Szene direkt (0 = 10, für 11 und 12 die zwei Ziffern schnell hintereinander tippen), **Leertaste** Pause, **M** Ton, **↑ ↓** oder **+ −** Lautstärke (wird gemerkt), **F** Vollbild,
 **K** Grafikqualität (bei Ruckeln niedriger stellen), **T** Ortstitel ein/aus, **L** Leistungsanzeige ein/aus, **H** Hilfe.
 
 URL-Parameter: `?scene=3` startet bei Szene 3, `?dur=120` verkürzt jede Szene auf zwei Minuten (Kamerafahrt bleibt gleich, wird abgeschnitten),

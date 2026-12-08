@@ -20,6 +20,7 @@ const INFO = {
   neon: ['(t) => ({ speed: 1, rain: 1, near: { crossing: t > 20 && t < 35 ? 1 : 0, konbini: t > 5 && t < 15 ? 1 : 0, vending: t > 40 && t < 45 ? 1 : 0 } })', []],
   harbor: ['(t) => ({ speed: 0.8, near: { market: t > 10 && t < 30 ? 1 : 0, water: 0.6, boat: t > 35 && t < 50 ? 1 : 0, surf: t > 50 ? 1 : 0.2 } })', []],
   ajisai: ['(t) => ({ speed: 0.8, rain: 1, stairs: t > 50, near: { basin: t > 10 && t < 22 ? 1 : 0, hall: t > 18 && t < 30 ? 0.8 : 0, pond: t > 28 && t < 45 ? 1 : 0, top: t > 52 ? 1 : 0 } })', []],
+  matsuri: ['(t) => ({ speed: t < 30 ? 0.8 : 0.2, fire: t > 30, near: { shrine: t < 8 ? 1 : 0, stalls: t > 6 && t < 18 ? 1 : 0, yagura: t > 16 && t < 30 ? 1 : 0, river: t > 30 ? 1 : 0, niagara: t > 50 ? 1 : 0 } })', [{ t: 36, what: { k: 'launch', v: 1, pan: 0.1, whistle: true } }, { t: 38.6, what: { k: 'boom', v: 1, pan: 0.1 } }, { t: 41, what: { k: 'launch', v: 1, pan: -0.3 } }, { t: 43.5, what: { k: 'salute', v: 0.9, pan: -0.3 } }, { t: 45, what: { k: 'boom', v: 1.4, pan: 0.2 } }, { t: 46, what: { k: 'crackle', v: 1, pan: 0.2 } }, { t: 48, what: { k: 'boom', v: 0.6, pan: -0.4, size: 'small' } }, { t: 48.4, what: { k: 'boom', v: 0.6, pan: 0.3, size: 'small' } }, { t: 48.9, what: { k: 'boom', v: 0.6, pan: 0, size: 'small' } }, { t: 52, what: { k: 'boom', v: 1.6, pan: 0 } }]],
 };
 const b = await pw.chromium.launch();
 const p = await b.newPage();

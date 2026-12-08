@@ -9,7 +9,7 @@ const b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swift
 const p = await b.newPage({ viewport: { width: 640, height: 360 } });
 await p.goto('file://' + path.resolve(process.env.DIST || 'dist/index.html') + `?autostart&freeze&ui=0&noadapt&nofs&scene=1&seed=1234`);
 await p.waitForFunction(() => window.__stats && window.__stats.frame > 1, null, { timeout: 300000 });
-const N = +(process.env.N || 9), S0 = +(process.env.S0 || 0);
+const N = +(process.env.N || 12), S0 = +(process.env.S0 || 0);
 for (let sc = S0; sc < N; sc++) for (const t of times) {
   await p.evaluate((o) => window.__set(o), { scene: sc, t });
   const f0 = await p.evaluate(() => window.__stats.frame);

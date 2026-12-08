@@ -330,6 +330,8 @@ export const BEHAVE = {
   rake: (t, m) => { const sw = Math.sin(t * 0.8 + m.ph); return { arm: 0.22 * sw, lean: 0.08 + 0.05 * sw, pitch: 0.35 }; },
   fan: (t, m) => ({ arm: 0.18 * Math.sin(t * 7 + m.ph) - 0.1, armY: 0.1 * Math.sin(t * 3.5), pitch: 0.38 + 0.05 * Math.sin(t * 0.5), yaw: 0.15 * Math.sin(t * 0.3 + m.ph), lean: 0.06 }),
   wait: (t, m) => ({ yaw: 0.3 * wob(t * 0.1 + m.ph, 1, 2.6), pitch: 0.02, lean: 0.015 * Math.sin(t * 0.4 + m.ph) }),
+  // festival drummer: both arms (split 'arms') raised and brought down on the beat
+  drum: (t, m) => { const b = (t * 1.05 + m.ph) % 1, hit = b < 0.18 ? b / 0.18 : 1 - (b - 0.18) / 0.82; return { arm: -0.25 - 0.75 * hit, lean: 0.06 + 0.04 * hit, pitch: 0.2, yaw: 0.05 * Math.sin(t * 0.5) }; },
 };
 
 export class Crowd {
